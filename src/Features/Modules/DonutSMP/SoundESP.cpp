@@ -134,7 +134,7 @@ void SoundESP::onRenderEvent(RenderEvent& event)
     const float maxDistance = mMaxDistance.as<float>();
     const float markerSize = mMarkerSize.as<float>();
     const float opacity = mOpacity.as<float>();
-    const bool showIcon = mShowCategoryIcon;
+    const bool showIcon = mShowCategoryIcon.mValue;
 
     ImDrawList* drawList = ImGui::GetBackgroundDrawList();
     FontHelper::pushPrefFont(true, false, true);
@@ -346,12 +346,12 @@ bool SoundESP::isCategoryEnabled(SoundCategory category) const
 {
     switch (category)
     {
-    case SoundCategory::BlockInteraction: return mShowBlockInteractions;
-    case SoundCategory::Container: return mShowContainers;
-    case SoundCategory::Mechanism: return mShowMechanisms;
-    case SoundCategory::Animal: return mShowAnimals;
+    case SoundCategory::BlockInteraction: return mShowBlockInteractions.mValue;
+    case SoundCategory::Container: return mShowContainers.mValue;
+    case SoundCategory::Mechanism: return mShowMechanisms.mValue;
+    case SoundCategory::Animal: return mShowAnimals.mValue;
     case SoundCategory::Environment:
-    default: return mShowEnvironment;
+    default: return mShowEnvironment.mValue;
     }
 }
 

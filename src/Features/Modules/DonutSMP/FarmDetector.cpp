@@ -340,12 +340,12 @@ bool FarmDetector::isTypeEnabled(FarmType type) const
 {
     switch (type)
     {
-    case FarmType::HopperChain: return mDetectHopperChains;
-    case FarmType::MobFarm: return mDetectMobFarms;
-    case FarmType::CropFarm: return mDetectCropFarms;
-    case FarmType::WaterFarm: return mDetectWaterFarms;
-    case FarmType::PistonFarm: return mDetectPistonFarms;
-    case FarmType::StorageFarm: return mDetectStorageFarms;
+    case FarmType::HopperChain: return mDetectHopperChains.mValue;
+    case FarmType::MobFarm: return mDetectMobFarms.mValue;
+    case FarmType::CropFarm: return mDetectCropFarms.mValue;
+    case FarmType::WaterFarm: return mDetectWaterFarms.mValue;
+    case FarmType::PistonFarm: return mDetectPistonFarms.mValue;
+    case FarmType::StorageFarm: return mDetectStorageFarms.mValue;
     case FarmType::Unknown:
     default: return true;
     }

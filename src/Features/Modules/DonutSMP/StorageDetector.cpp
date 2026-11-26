@@ -188,18 +188,18 @@ bool StorageDetector::isEnabledFor(const std::string& name) const
     using SK = DonutSMP::StorageKind;
     switch (storageKindFor(name))
     {
-    case SK::Chest: return mDetectChests;
-    case SK::TrappedChest: return mDetectTrappedChests;
-    case SK::EnderChest: return mDetectEnderChests;
-    case SK::Barrel: return mDetectBarrels;
-    case SK::ShulkerBox: return mDetectShulkerBoxes;
-    case SK::Bookshelf: return mDetectBookshelves;
-    case SK::Hopper: return mDetectHoppers;
-    case SK::Dispenser: return mDetectDispensers;
-    case SK::Dropper: return mDetectDroppers;
-    case SK::Furnace: return mDetectFurnaces;
+    case SK::Chest: return mDetectChests.mValue;
+    case SK::TrappedChest: return mDetectTrappedChests.mValue;
+    case SK::EnderChest: return mDetectEnderChests.mValue;
+    case SK::Barrel: return mDetectBarrels.mValue;
+    case SK::ShulkerBox: return mDetectShulkerBoxes.mValue;
+    case SK::Bookshelf: return mDetectBookshelves.mValue;
+    case SK::Hopper: return mDetectHoppers.mValue;
+    case SK::Dispenser: return mDetectDispensers.mValue;
+    case SK::Dropper: return mDetectDroppers.mValue;
+    case SK::Furnace: return mDetectFurnaces.mValue;
     case SK::Other:
-    default: return mDetectOtherContainers;
+    default: return mDetectOtherContainers.mValue;
     }
 }
 
