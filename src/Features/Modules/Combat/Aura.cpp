@@ -388,7 +388,7 @@ void Aura::onRenderEvent(RenderEvent& event)
             drawList->AddCircle(
                 ImVec2(centerScreen.x, centerScreen.y),
                 scaledSphereSize,
-                ImColor(255, 255, 255, 0.45f),
+                ImColor(1.f, 1.f, 1.f, 0.45f),
                 32, 1.2f);
         }
 
