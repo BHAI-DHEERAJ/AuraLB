@@ -119,7 +119,21 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: cmake --build out/build/x64-release --config Release --parallel
+        run: |
+          # Tee the compiler output to a file so it can be inspected even
+          # when the run log is unavailable.
+          cmake --build out/build/x64-release --config Release --parallel 2>&1 |
+            Tee-Object -FilePath build-output.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: build-log
+          path: build-output.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Verify output
         shell: pwsh
