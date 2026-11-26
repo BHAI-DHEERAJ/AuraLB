@@ -36,7 +36,11 @@ jobs:
         with:
           arch: x64
           # CMAKE_CXX_STANDARD 26 requires a recent MSVC (19.4x+).
-          vsversion: "17.14"
+          # The runner ships VS 2022 17.14.x. This action turns the value
+          # into a vswhere range "[value, <major>.9", so "17" selects the
+          # newest VS 2022 on the image ("17.14" would produce the
+          # inverted range "17.14,17.9" and match nothing).
+          vsversion: "17"
 
       - name: Install CMake
         uses: lukka/get-cmake@v4.5.1
