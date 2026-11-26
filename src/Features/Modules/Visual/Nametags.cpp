@@ -14,6 +14,7 @@
 #include <SDK/Minecraft/Actor/Actor.hpp>
 #include <SDK/Minecraft/Actor/Components/FlagComponent.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
+#include <Utils/MiscUtils/ImRenderUtils.hpp>
 
 void Nametags::onEnable()
 {
@@ -128,7 +129,11 @@ void Nametags::onRenderEvent(RenderEvent& event)
         std::string formattedAvgBps = fmt::format("{:.2f}", avgBps);
 
 
-        auto themeColor = ImColor(1.f, 1.f, 1.f, 1.f); //ColorUtils::getThemedColor(0);
+        // --- AuraLB nametag colouring ---
+        //
+        // The tag picks up the active interface theme instead of always being
+        // plain white, so the nametags stay in sync with the rest of the HUD.
+        auto themeColor = ColorUtils::getThemedColor(0.f);
 
         if (gFriendManager->isFriend(actor))
         {
@@ -202,12 +207,34 @@ void Nametags::onRenderEvent(RenderEvent& event)
         ImVec2 rectMin = ImVec2(pos.x - padding, pos.y - padding);
         ImVec2 rectMax = ImVec2(pos.x + imFontSize.x + padding, pos.y + imFontSize.y + padding);
 
-        if (mBlurStrength.mValue == 0.0f) {
-            // Only draw the background if blur strength is 0
-            drawList->AddRectFilled(rectMin, rectMax, ImColor(0.0f, 0.0f, 0.0f, 0.5f), 10.f);
-        }
+        ImVec4 plate = ImVec4(rectMin.x, rectMin.y, rectMax.x, rectMax.y);
 
-        ImRenderUtils::addBlur(ImVec4(rectMin.x, rectMin.y, rectMax.x, rectMax.y), mBlurStrength.mValue, 10, drawList, true);
+        // --- AuraLB nametag plate ---
+        //
+        // A soft dark plate with a subtle vertical gradient, a rounded accent
+        // bar on the left that carries the theme colour and a crisp text
+        // shadow, instead of the old flat black rectangle.
+        ImRenderUtils::addBlur(plate, mBlurStrength.mValue, 10, drawList, true);
+
+        ImRenderUtils::fillVerticalGradient(
+            plate,
+            ImColor(18.f / 255.f, 18.f / 255.f, 22.f / 255.f, 0.62f),
+            ImColor(10.f / 255.f, 10.f / 255.f, 13.f / 255.f, 0.62f),
+            1.f, 7.f, drawList);
+
+        // Accent bar on the left edge of the plate.
+        ImVec4 accent = ImVec4(plate.x + 1.5f, plate.y + 2.f, plate.x + 3.5f, plate.w - 2.f);
+        ImRenderUtils::drawGlowRectangle(accent, themeColor, 0.55f, 1.5f, 1.f, drawList);
+        ImRenderUtils::drawAccentBar(accent, themeColor, 1.f, 1.f, 1.5f, drawList);
+
+        // The name itself, with a drop shadow so it stays readable over any
+        // background.
+        drawList->AddText(
+            ImGui::GetFont(), fontSize,
+            ImVec2(pos.x + 1.f, pos.y + 1.f),
+            ImColor(0.f, 0.f, 0.f, 0.65f),
+            name.c_str());
+
         drawList->AddText(ImGui::GetFont(), fontSize, pos, themeColor, name.c_str());
 
         FontHelper::popPrefFont();

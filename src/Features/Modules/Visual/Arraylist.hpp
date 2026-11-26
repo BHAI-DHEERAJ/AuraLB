@@ -41,17 +41,17 @@ public:
 
     Arraylist() : ModuleBase("Arraylist", "Displays a list of modules", ModuleCategory::Visual, 0, true) {
         addSettings(
-            //&mBackground,
-            //&mBackgroundOpacity,
-            //&mBackgroundValue,
+            &mBackground,
+            &mBackgroundOpacity,
+            &mBackgroundValue,
             &mBlurStrength,
             &mDisplay,
             &mVisibility,
             &mRenderMode,
             &mGlow,
             &mGlowStrength
-            //&mBoldText
-            //&mFontSize
+            &mBoldText
+            &mFontSize
         );
 
         mNames = {

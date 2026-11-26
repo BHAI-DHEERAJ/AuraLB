@@ -18,6 +18,7 @@
 #include "Commands/HelpCommand.hpp"
 #include "Commands/QueueCommand.hpp"
 #include "Commands/SetCommand.hpp"
+#include "Commands/ThemeCommand.hpp"
 #include "Commands/TestCommand.hpp"
 #include "Commands/ToggleCommand.hpp"
 #include "Commands/UnbindCommand.hpp"
@@ -47,6 +48,7 @@ void CommandManager::init()
     ADD_COMMAND(CopyNameCommand);
     ADD_COMMAND(QueueCommand);
     ADD_COMMAND(SetCommand);
+    ADD_COMMAND(ThemeCommand);
     ADD_COMMAND(ModuleCommand);
     ADD_COMMAND(FriendCommand);
     ADD_COMMAND(GamemodeCommand);

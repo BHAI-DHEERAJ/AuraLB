@@ -4,6 +4,7 @@
 
 #include <build_info.h>
 #include <Features/Modules/ModuleManager.hpp>
+#include "HiddenModules.hpp"
 #include <Utils/OAuthUtils.hpp>
 #include <Features/Events/ClientTickEvent.hpp>
 
@@ -332,6 +333,10 @@ void ModuleManager::init()
 			spdlog::error("Failed to initialize module {}: unknown", module->mName);
 		}
 	}
+
+	// Hide the modules that should not show up in the ClickGui. They stay
+	// registered, tickable and bindable, they are only left out of the GUI.
+	HiddenModules::apply(*this);
 }
 
 void ModuleManager::shutdown()
@@ -394,7 +399,7 @@ std::vector<std::shared_ptr<Module>>& ModuleManager::getModulesInCategory(int ca
 	std::vector<std::shared_ptr<Module>> modules;
 	for (const auto& module : mModules)
 	{
-		if (static_cast<int>(module->mCategory) == catId)
+		if (static_cast<int>(module->mCategory) == catId && !module->mHidden)
 		{
 			modules.push_back(module);
 		}

@@ -38,6 +38,11 @@ public:
     int mKey;
     int mEnableWhileHeld = false;
 
+    // Hidden modules are still registered, tickable and bindable, they are just
+    // left out of the ClickGui so the interface stays clean. They can still be
+    // toggled from the command line (.toggle <name>) or with their keybind.
+    bool mHidden = false;
+
     BoolSetting mVisibleInArrayList = BoolSetting("Visible", "Whether the module is visible in the Arraylist", true);
 
     std::vector<class Setting*> mSettings = {
@@ -64,6 +69,10 @@ public:
     void disable();
     void addSetting(class Setting* setting);
     std::string& getCategory();
+
+    // Marks the module as hidden from the ClickGui without removing it.
+    void setHidden(bool hidden) { mHidden = hidden; }
+    [[nodiscard]] bool isHidden() const { return mHidden; }
 
     // Serialize the module
     nlohmann::json serialize();

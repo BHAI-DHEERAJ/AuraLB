@@ -9,6 +9,7 @@
 #include <Utils/ProcUtils.hpp>
 
 #include "D2D.hpp"
+#include "MathUtils.hpp"
 
 void ImRenderUtils::addBlur(const ImVec4& pos, float strength, float radius, ImDrawList* list, bool optimized)
 {
@@ -296,4 +297,115 @@ bool ImRenderUtils::isMouseOver(ImVec4 pos)
 bool ImRenderUtils::isPointInRect(ImVec2 point, ImVec2 rectMin, ImVec2 rectMax)
 {
 	return point.x >= rectMin.x && point.y >= rectMin.y && point.x <= rectMax.x && point.y <= rectMax.y;
+}
+
+// --- AuraLB modern render helpers ---
+
+void ImRenderUtils::drawGlowRectangle(const ImVec4& pos, const ImColor& color, float alpha, float radius, float thickness, ImDrawList* list)
+{
+    if (!ImGui::GetCurrentContext() || !list) return;
+
+    // A few stacked translucent outlines approximate a soft glow without
+    // needing a separate blur pass, which keeps it cheap enough to use on
+    // every module row.
+    const int layers = 4;
+    for (int i = layers; i >= 1; i--)
+    {
+        float spread = thickness * i * 1.6f;
+        float layerAlpha = alpha * (1.f - (static_cast<float>(i) / (layers + 1))) * 0.5f;
+        list->AddRect(pos.x - spread, pos.y - spread, pos.z + spread, pos.w + spread,
+            ImColor(color.Value.x, color.Value.y, color.Value.z, layerAlpha),
+            radius + spread, ImDrawFlags_RoundCornersAll, 0.f, thickness);
+    }
+
+    list->AddRect(pos.x, pos.y, pos.z, pos.w,
+        ImColor(color.Value.x, color.Value.y, color.Value.z, alpha),
+        radius, ImDrawFlags_RoundCornersAll, thickness);
+}
+
+void ImRenderUtils::fillVerticalGradient(const ImVec4& pos, const ImColor& topColor, const ImColor& bottomColor, float alpha, float radius, ImDrawList* list)
+{
+    if (!ImGui::GetCurrentContext() || !list) return;
+
+    if (radius > 0.f)
+    {
+        // Rounded gradient: clip the gradient to a rounded path.
+        list->PushClipRect(pos.x, pos.y, pos.z, pos.w, true);
+        list->AddRectFilled(pos.x, pos.y, pos.z, pos.w,
+            ImColor(topColor.Value.x, topColor.Value.y, topColor.Value.z, topColor.Value.w * alpha),
+            radius, ImDrawFlags_RoundCornersAll);
+        list->PopClipRect();
+    }
+
+    ImColor top(topColor.Value.x, topColor.Value.y, topColor.Value.z, topColor.Value.w * alpha);
+    ImColor bottom(bottomColor.Value.x, bottomColor.Value.y, bottomColor.Value.z, bottomColor.Value.w * alpha);
+    list->AddRectGradientV(pos.x, pos.y, pos.z, pos.w, top, bottom);
+}
+
+void ImRenderUtils::drawAccentBar(const ImVec4& pos, const ImColor& color, float alpha, float fillPercentage, float radius, ImDrawList* list)
+{
+    if (!ImGui::GetCurrentContext() || !list) return;
+
+    float height = pos.w - pos.y;
+    float filled = height * MathUtils::clamp(fillPercentage, 0.f, 1.f);
+    if (filled <= 0.f) return;
+
+    list->AddRectFilled(pos.x, pos.w - filled, pos.z, pos.w,
+        ImColor(color.Value.x, color.Value.y, color.Value.z, color.Value.w * alpha),
+        radius, ImDrawFlags_RoundCornersAll);
+}
+
+void ImRenderUtils::drawShimmer(const ImVec4& pos, const ImColor& color, float alpha, float offset, float radius, ImDrawList* list)
+{
+    if (!ImGui::GetCurrentContext() || !list) return;
+
+    float width = pos.z - pos.x;
+    float height = pos.w - pos.y;
+
+    // A narrow diagonal band that travels across the rectangle.
+    const float bandWidth = width * 0.22f;
+    float startX = pos.x - bandWidth + offset * (width + bandWidth * 2.f);
+
+    ImVec4 p1(startX, pos.y - height, startX + bandWidth, pos.w + height);
+    ImVec4 p2(startX + bandWidth * 0.55f, pos.y - height, startX + bandWidth * 1.55f, pos.w + height);
+
+    list->PushClipRect(pos.x, pos.y, pos.z, pos.w, true);
+    list->AddConvexPolyFilled(
+        {
+            ImVec2(p1.x, p1.y),
+            ImVec2(p2.x, p2.y),
+            ImVec2(p2.x, p2.w),
+            ImVec2(p1.x, p1.w)
+        },
+        ImColor(color.Value.x, color.Value.y, color.Value.z, color.Value.w * alpha));
+    list->PopClipRect();
+}
+
+float ImRenderUtils::animateTowards(float current, float target, float speed)
+{
+    if (speed <= 0.f) return target;
+    float t = 1.f - std::exp(-speed * ImGui::GetIO().DeltaTime);
+    return current + (target - current) * t;
+}
+
+float ImRenderUtils::easeOutCubic(float t)
+{
+    t = MathUtils::clamp(t, 0.f, 1.f);
+    float inv = 1.f - t;
+    return 1.f - inv * inv * inv;
+}
+
+float ImRenderUtils::easeOutBack(float t)
+{
+    t = MathUtils::clamp(t, 0.f, 1.f);
+    const float c1 = 1.70158f;
+    const float c3 = c1 + 1.f;
+    float inv = t - 1.f;
+    return 1.f + c3 * inv * inv * inv + c1 * inv * inv;
+}
+
+float ImRenderUtils::easeInOutSine(float t)
+{
+    t = MathUtils::clamp(t, 0.f, 1.f);
+    return -(std::cos(3.14159265358979323846f * t) - 1.f) / 2.f;
 }

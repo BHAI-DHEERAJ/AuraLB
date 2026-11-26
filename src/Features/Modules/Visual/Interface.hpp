@@ -20,6 +20,10 @@ public:
         Watermelon,
         Sunset,
         Poison,
+        Aura,
+        Neon,
+        Vapor,
+        Carbon,
         Custom
     };
 
@@ -34,7 +38,7 @@ public:
     ColorTheme randomTheme = (ColorTheme)MathUtils::random(0, ColorTheme::Custom);
 
     EnumSettingT<NamingStyle> mNamingStyle = EnumSettingT<NamingStyle>("Naming", "The style of the module names.", NamingStyle::NormalSpaced, "lowercase", "lower spaced", "Normal", "Spaced");
-    EnumSettingT<ColorTheme> mMode = EnumSettingT<ColorTheme>("Theme", "The mode of the interface.", randomTheme, "Trans", "Rainbow", "Bubblegum", "Watermelon", "Sunset", "Poison", "Custom");
+    EnumSettingT<ColorTheme> mMode = EnumSettingT<ColorTheme>("Theme", "The mode of the interface.", Aura, "Trans", "Rainbow", "Bubblegum", "Watermelon", "Sunset", "Poison", "Aura", "Neon", "Vapor", "Carbon", "Custom");
     // make sure you actually have the fonts u put here lol
     EnumSettingT<FontType> mFont = EnumSettingT<FontType>("Font", "The font of the interface.", FontType::ProductSans, "Mojangles", "Product Sans");
     NumberSetting mColors = NumberSetting("Colors", "The amount of colors in the interface.", 3, 1, 6, 1);
@@ -142,6 +146,35 @@ public:
     ImColor(12, 210, 83, 255),
     ImColor(87, 211, 72, 255),
     ImColor(57, 210, 124, 255),
+}},
+{Aura, {
+    ImColor(126, 87, 255, 255),
+    ImColor(196, 108, 255, 255),
+    ImColor(255, 122, 214, 255),
+    ImColor(94, 234, 212, 255),
+    ImColor(120, 255, 189, 255),
+}},
+{Neon, {
+    ImColor(0, 255, 224, 255),
+    ImColor(0, 224, 255, 255),
+    ImColor(0, 160, 255, 255),
+    ImColor(120, 255, 0, 255),
+    ImColor(255, 240, 0, 255),
+    ImColor(255, 0, 180, 255),
+}},
+{Vapor, {
+    ImColor(255, 92, 168, 255),
+    ImColor(255, 154, 0, 255),
+    ImColor(212, 87, 255, 255),
+    ImColor(88, 121, 255, 255),
+    ImColor(64, 224, 208, 255),
+}},
+{Carbon, {
+    ImColor(90, 96, 112, 255),
+    ImColor(140, 148, 168, 255),
+    ImColor(200, 206, 220, 255),
+    ImColor(58, 62, 74, 255),
+    ImColor(255, 255, 255, 255),
 }},
 {Custom,    {}}
     };

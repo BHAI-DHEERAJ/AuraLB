@@ -12,6 +12,7 @@
 #include <SDK/Minecraft/MinecraftSim.hpp>
 #include <SDK/Minecraft/Actor/ActorPartModel.hpp>
 #include <SDK/Minecraft/Inventory/PlayerInventory.hpp>
+#include <Utils/MiscUtils/ImRenderUtils.hpp>
 
 std::vector<unsigned char> gNoSwitchAnimation = {
     0x0F, 0x57, 0xC0, // xorps xmm0, xmm0
@@ -118,7 +119,10 @@ void Animations::onBoneRenderEvent(BoneRenderEvent& event)
     {
         auto heldItem = player->getSupplies()->getContainer()->getItem(player->getSupplies()->mInHandSlot);
         bool isHoldingSword = heldItem && heldItem->getItem() && heldItem->getItem()->isSword();
-        if ((!ClientInstance::get()->getMouseGrabbed() && ImGui::IsMouseDown(ImGuiMouseButton_Right) && isHoldingSword || event.mDoBlockAnimation && isHoldingSword) && mAnimation.mValue != Animation::Default)
+        bool isBlocking = (!ClientInstance::get()->getMouseGrabbed() && ImGui::IsMouseDown(ImGuiMouseButton_Right) && isHoldingSword)
+                          || (event.mDoBlockAnimation && isHoldingSword);
+
+        if (isBlocking && mAnimation.mValue != Animation::Default)
         {
             float xRot = mXRot.mValue;
             float yRot = mYRot.mValue;
@@ -126,13 +130,52 @@ void Animations::onBoneRenderEvent(BoneRenderEvent& event)
 
             Actor* player = ClientInstance::get()->getLocalPlayer();
 
-            if (player->getSwingProgress() > 0) {
-                xRot = MathUtils::animate(-30, xRot, ImRenderUtils::getDeltaTime() * 3.f);
-                yRot = MathUtils::animate(0, yRot, ImRenderUtils::getDeltaTime() * 3.f);
+            if (mAnimation.mValue == Animation::Custom)
+            {
+                // --- AuraLB Custom ---
+                //
+                // Fully user driven rotation, smoothed so the arm never snaps
+                // into place.
+                xRot = ImRenderUtils::animateTowards(xRot, mCustomPitch.mValue, mFlowSpeed.mValue);
+                yRot = ImRenderUtils::animateTowards(yRot, mCustomYaw.mValue, mFlowSpeed.mValue);
+                zRot = ImRenderUtils::animateTowards(zRot, mCustomRoll.mValue, mFlowSpeed.mValue);
             }
-            else {
-                xRot = MathUtils::animate(-65, xRot, ImRenderUtils::getDeltaTime() * 3.f);
-                yRot = MathUtils::animate(-17, yRot, ImRenderUtils::getDeltaTime() * 3.f);
+            else if (mAnimation.mValue == Animation::Flow)
+            {
+                // --- AuraLB Flow ---
+                //
+                // The arm eases into the block pose and reacts to the swing
+                // progress, so the pose blends with the swing instead of
+                // fighting it.
+                float targetPitch = -57.f;
+                float targetYaw = -45.16f;
+                float targetRoll = 13.14f;
+
+                if (mFlowFollowSwing.mValue && player->getSwingProgress() > 0)
+                {
+                    // While swinging, pull the arm towards the swing pose.
+                    targetPitch = -30.f;
+                    targetYaw = 0.f;
+                }
+
+                mFlowPitch = ImRenderUtils::animateTowards(mFlowPitch, targetPitch, mFlowSpeed.mValue);
+                mFlowYaw = ImRenderUtils::animateTowards(mFlowYaw, targetYaw, mFlowSpeed.mValue);
+                mFlowRoll = ImRenderUtils::animateTowards(mFlowRoll, targetRoll, mFlowSpeed.mValue);
+
+                xRot = mFlowPitch;
+                yRot = mFlowYaw;
+                zRot = mFlowRoll;
+            }
+            else
+            {
+                if (player->getSwingProgress() > 0) {
+                    xRot = MathUtils::animate(-30, xRot, ImRenderUtils::getDeltaTime() * 3.f);
+                    yRot = MathUtils::animate(0, yRot, ImRenderUtils::getDeltaTime() * 3.f);
+                }
+                else {
+                    xRot = MathUtils::animate(-65, xRot, ImRenderUtils::getDeltaTime() * 3.f);
+                    yRot = MathUtils::animate(-17, yRot, ImRenderUtils::getDeltaTime() * 3.f);
+                }
             }
 
             partModel->mRot.x = xRot;
@@ -153,9 +196,29 @@ void Animations::onBobHurtEvent(BobHurtEvent& event)
 
     auto heldItem = player->getSupplies()->getContainer()->getItem(player->getSupplies()->mInHandSlot);
     bool isHoldingSword = heldItem && heldItem->getItem() && heldItem->getItem()->isSword();
-    if ((!ClientInstance::get()->getMouseGrabbed() && ImGui::IsMouseDown(ImGuiMouseButton_Right) && isHoldingSword || event.mDoBlockAnimation && isHoldingSword) && mAnimation.mValue != Animation::Default)
+    bool isBlocking = (!ClientInstance::get()->getMouseGrabbed() && ImGui::IsMouseDown(ImGuiMouseButton_Right) && isHoldingSword)
+                      || (event.mDoBlockAnimation && isHoldingSword);
+
+    if (isBlocking && mAnimation.mValue != Animation::Default)
     {
         mShouldBlock = true;
+
+        // --- AuraLB blocking matrix ---
+        //
+        // The Flow mode blends the block pose in and out with a smooth
+        // factor instead of snapping between the idle and the block pose.
+        float blend = 1.f;
+        if (mAnimation.mValue == Animation::Flow)
+        {
+            mFlowBlend = ImRenderUtils::animateTowards(mFlowBlend, 1.f, mFlowSpeed.mValue);
+            blend = ImRenderUtils::easeOutCubic(MathUtils::clamp(mFlowBlend, 0.f, 1.f));
+        }
+        else
+        {
+            mFlowBlend = 1.f;
+        }
+
+        const float offset = mAnimation.mValue == Animation::Flow ? mFlowOffset.mValue : 0.15f;
 
         *matrix = glm::translate(*matrix, glm::vec3(0.4, 0.0, -0.15));
         *matrix = glm::translate(*matrix, glm::vec3(-0.1f, 0.15f, -0.2f));
@@ -164,11 +227,23 @@ void Animations::onBobHurtEvent(BobHurtEvent& event)
         *matrix = glm::rotate(*matrix, 1.30F, glm::vec3(4.0F, 0.0F, 0.0F));
         *matrix = glm::rotate(*matrix, 59.9F, glm::vec3(0.0F, 1.0F, 0.0F));
         *matrix = glm::translate(*matrix, glm::vec3(0.0f, -0.1f, 0.15f));
-        *matrix = glm::translate(*matrix, glm::vec3(0.08f, 0.0f, 0.0f));
-        *matrix = glm::scale(*matrix, glm::vec3(1.05f, 1.05f, 1.05f));
+        *matrix = glm::translate(*matrix, glm::vec3(0.08f * blend, 0.0f, 0.0f));
+
+        // The extra pull back is scaled by the blend so the Flow mode eases
+        // the whole pose into place.
+        *matrix = glm::translate(*matrix, glm::vec3(0.0f, -offset * blend, 0.0f));
+
+        const float scale = mAnimation.mValue == Animation::Default ? 1.05f : mItemScale.mValue;
+        *matrix = glm::scale(*matrix, glm::vec3(scale, scale, scale));
     } else
     {
         mShouldBlock = false;
+
+        // Ease the flow blend back out when the block pose is released.
+        if (mAnimation.mValue == Animation::Flow)
+        {
+            mFlowBlend = ImRenderUtils::animateTowards(mFlowBlend, 0.f, mFlowSpeed.mValue);
+        }
     }
 
 

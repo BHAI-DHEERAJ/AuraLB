@@ -820,13 +820,32 @@ void ModernGui::render(float animation, float inScale, int& scrollDirection, cha
                         //.lerp(ImVec2(modRect.x + 5, cRectCentreY), mod->cAnim) // if we want lerp to left on extend
                         ImVec2 modPosLerped = ImVec2(cRectCentreX, cRectCentreY);
 
-                        ImRenderUtils::drawText(modPosLerped, modName,
-                                               ImColor(mod->mEnabled
-                                                           ? ImColor(255, 255, 255)
-                                                           : ImColor(180, 180, 180)).Lerp(
-                                                           mod->mEnabled
-                                                           ? ImColor(255, 255, 255)
-                                                           : ImColor(180, 180, 180), mod->cAnim), textSize, animation, true);
+                        // --- AuraLB module row rendering ---
+                        // The label colour eases towards its target with the module's
+                        // own animation, and enabled rows get a soft accent glow
+                        // behind the text plus a pulsing indicator dot.
+                        ImColor enabledColor(255, 255, 255);
+                        ImColor disabledColor(180, 180, 180);
+                        ImColor labelColor = disabledColor.Lerp(enabledColor, mod->cAnim);
+
+                        if (mod->mEnabled && rgb.Value.w > 0.05f)
+                        {
+                            // Glow behind the label.
+                            ImGui::GetBackgroundDrawList()->AddShadowRect(
+                                ImVec2(modPosLerped.x - 2.f, modPosLerped.y - 1.f),
+                                ImVec2(modPosLerped.x + ImRenderUtils::getTextWidth(&modName, textSize) + 2.f, modPosLerped.y + textHeight + 1.f),
+                                ImColor(rgb.Value.x, rgb.Value.y, rgb.Value.z, 0.35f * animation * mod->cAnim),
+                                18.f * mod->cAnim, ImVec2(0.f, 0.f), 0, 8);
+
+                            // Pulsing indicator dot on the left of the row.
+                            float pulse = 0.65f + 0.35f * std::sin(static_cast<float>(NOW) * 0.004f);
+                            ImVec2 dotPos = ImVec2(modRect.x + 8.f, cRectCentreY + textHeight * 0.5f);
+                            ImGui::GetBackgroundDrawList()->AddCircleFilled(
+                                dotPos, 2.5f,
+                                ImColor(rgb.Value.x, rgb.Value.y, rgb.Value.z, 0.9f * animation * mod->cAnim * pulse));
+                        }
+
+                        ImRenderUtils::drawText(modPosLerped, modName, labelColor, textSize, animation, true);
 
                         /*std::string bindName = (mod == lastMod && ClickGUIManager::isBinding) ? "Binding..." : std::to_string((char)mod->getKeybind()).c_str();
                         float bindNameLen = ImRenderUtils::getTextWidth(&bindName, textSize);

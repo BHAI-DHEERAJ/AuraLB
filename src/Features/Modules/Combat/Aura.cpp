@@ -350,8 +350,51 @@ void Aura::onRenderEvent(RenderEvent& event)
         angleOffset += (mUpDownSpeed.mValue * 30.f) * ImGui::GetIO().DeltaTime;
         float radius = (float)mSpheresRadius.mValue;
 
-        for (int i = 0; i < mSpheresAmount.mValue; i++) {
-            float angle = (i / (float)mSpheresAmount.mValue) * 360.f;
+        // --- AuraLB target visual ---
+        //
+        // Instead of a flat ring of dots, the target is wrapped in an
+        // animated orbit: a bright core, a soft halo and a set of orbiting
+        // particles that fade towards the back of the circle so the shape
+        // reads as three dimensional.
+        auto drawList = ImGui::GetBackgroundDrawList();
+
+        ImColor coreColor = ColorUtils::getThemedColor(0.f);
+        ImColor orbitColor = ColorUtils::getThemedColor(220.f);
+
+        // Project the centre of the orbit onto the screen.
+        glm::vec2 centerScreen = { 0, 0 };
+        if (corrected.OWorldToScreen(
+                RenderUtils::transform.mOrigin,
+                pos, centerScreen, MathUtils::fov,
+                ClientInstance::get()->getGuiData()->mResolution))
+        {
+            // Soft halo behind the core.
+            drawList->AddCircleFilled(
+                ImVec2(centerScreen.x, centerScreen.y),
+                scaledSphereSize * 3.2f,
+                ImColor(coreColor.Value.x, coreColor.Value.y, coreColor.Value.z, 0.10f));
+
+            // The core itself.
+            drawList->AddCircleFilled(
+                ImVec2(centerScreen.x, centerScreen.y),
+                scaledSphereSize * 1.6f,
+                ImColor(coreColor.Value.x, coreColor.Value.y, coreColor.Value.z, 0.28f));
+            drawList->AddCircleFilled(
+                ImVec2(centerScreen.x, centerScreen.y),
+                scaledSphereSize,
+                ImColor(coreColor.Value.x, coreColor.Value.y, coreColor.Value.z, 0.95f));
+
+            // A crisp outline makes the core pop against bright terrain.
+            drawList->AddCircle(
+                ImVec2(centerScreen.x, centerScreen.y),
+                scaledSphereSize,
+                ImColor(255, 255, 255, 0.45f),
+                32, 1.2f);
+        }
+
+        const int particleCount = mSpheresAmount.mValue;
+        for (int i = 0; i < particleCount; i++) {
+            float angle = (i / (float)particleCount) * 360.f;
             angle += angleOffset;
             angle = MathUtils::wrap(angle, -180.f, 180.f);
 
@@ -369,12 +412,25 @@ void Aura::onRenderEvent(RenderEvent& event)
                     ClientInstance::get()->getGuiData()->mResolution))
                 continue;
 
-            ImColor color = ColorUtils::getThemedColor(0);
-            ImColor glowColor = color;
-            glowColor.Value.w = 0.3f;
+            // Particles on the far side of the orbit are dimmed and smaller,
+            // which gives the ring a sense of depth.
+            float depth = (cosf(rad) + 1.f) * 0.5f;
+            float particleAlpha = 0.25f + depth * 0.65f;
+            float particleScale = 0.55f + depth * 0.65f;
 
-            ImGui::GetBackgroundDrawList()->AddCircleFilled(ImVec2(screenPos.x, screenPos.y), scaledSphereSize * 1.5f, glowColor);
-            ImGui::GetBackgroundDrawList()->AddCircleFilled(ImVec2(screenPos.x, screenPos.y), scaledSphereSize, color);
+            ImColor particleColor = coreColor.Lerp(orbitColor, 1.f - depth);
+            particleColor.Value.w = particleAlpha;
+
+            // Trail behind the particle.
+            drawList->AddCircleFilled(
+                ImVec2(screenPos.x, screenPos.y),
+                scaledSphereSize * 1.8f * particleScale,
+                ImColor(particleColor.Value.x, particleColor.Value.y, particleColor.Value.z, particleAlpha * 0.22f));
+
+            drawList->AddCircleFilled(
+                ImVec2(screenPos.x, screenPos.y),
+                scaledSphereSize * particleScale,
+                particleColor);
         }
     }
 
@@ -404,6 +460,58 @@ void Aura::onBaseTickEvent(BaseTickEvent& event)
         // Sort actors by distance if mode is multi
         std::ranges::sort(actors, [&](Actor* a, Actor* b) -> bool
         {
+            return a->distanceTo(player) < b->distanceTo(player);
+        });
+    }
+    else
+    {
+        // --- AuraLB smart target priority ---
+        //
+        // Instead of always picking the closest actor, score every candidate
+        // and take the best one. The score favours targets that are already
+        // low on health (finish them off), close to us (less rotation needed)
+        // and that we can actually see (avoids wasting time on targets
+        // behind a wall). Ties are broken by the distance so the result stays
+        // deterministic.
+        const float range = mDynamicRange.mValue && !isMoving ? mDynamicRangeValue.mValue : mRange.mValue;
+
+        auto score = [&](Actor* actor) -> float {
+            float score = 0.f;
+
+            const float distance = actor->distanceTo(player);
+
+            // Closer is better. Scales with the configured range so the
+            // weighting stays sensible whatever the range is set to.
+            score += (1.f - MathUtils::clamp(distance / std::max(range, 0.01f), 0.f, 1.f)) * 100.f;
+
+            // A target that is already nearly dead is worth finishing.
+            if (actor->getHealth() > 0.f)
+            {
+                score += (1.f - MathUtils::clamp(actor->getHealth() / 20.f, 0.f, 1.f)) * 60.f;
+            }
+
+            // Visible targets are easier to hit and rotate onto.
+            if (mAttackThroughWalls.mValue || player->canSee(actor))
+            {
+                score += 25.f;
+            }
+            else
+            {
+                score -= 40.f;
+            }
+
+            // A small penalty for targets that are further away keeps the
+            // score strictly distance biased when everything else is equal.
+            score -= distance * 0.5f;
+
+            return score;
+        };
+
+        std::ranges::sort(actors, [&](Actor* a, Actor* b) -> bool
+        {
+            const float scoreA = score(a);
+            const float scoreB = score(b);
+            if (scoreA != scoreB) return scoreA > scoreB;
             return a->distanceTo(player) < b->distanceTo(player);
         });
     }
