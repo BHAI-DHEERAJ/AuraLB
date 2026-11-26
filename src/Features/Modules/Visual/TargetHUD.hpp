@@ -10,10 +10,10 @@
 class TargetHUD : public ModuleBase<TargetHUD> {
 public:
     enum class Style {
-        Solstice,
+        AuraLB,
     };
 
-    EnumSettingT<Style> mStyle = EnumSettingT("Style", "The style of the target HUD", Style::Solstice, "Solstice");
+    EnumSettingT<Style> mStyle = EnumSettingT("Style", "The style of the target HUD", Style::AuraLB, "AuraLB");
     NumberSetting mXOffset = NumberSetting("X Offset", "The X offset of the target HUD", 100, -400, 400, 1);
     NumberSetting mYOffset = NumberSetting("Y Offset", "The Y offset of the target HUD", 100, -400, 400, 1);
     NumberSetting mFontSize = NumberSetting("Font Size", "The size of the font", 20, 1, 40, 1);

@@ -7,7 +7,7 @@
 //
 
 
-class Solstice {
+class AuraLB {
 public:
     /* Fields */
     static inline HMODULE mModule;

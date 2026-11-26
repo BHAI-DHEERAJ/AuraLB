@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
 include(cmake/CPM.cmake)
-project(Solstice)
+project(AuraLB)
 
 # throw error if building for x86
 if (CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "Solstice only supports x64 builds.")
+    message(FATAL_ERROR "AuraLB only supports x64 builds.")
 endif ()
 
 if (PRIVATE_DEBUGBUILD)
@@ -91,18 +91,18 @@ endif()
 
 
 set(SHADER_DIR ${CMAKE_CURRENT_LIST_DIR}/src/Utils/Shaders)
-set(SHADER_BIN_DIR ${CMAKE_BINARY_DIR}/SolsticeShaders)
+set(SHADER_BIN_DIR ${CMAKE_BINARY_DIR}/AuraLBShaders)
 set(HLSL_FILES_VS ${SHADER_DIR}/BlockInstanceVS.hlsl)
 set(HLSL_FILES_PS ${SHADER_DIR}/DefaultPS.hlsl)
 list(LENGTH HLSL_FILES_VS HLSL_FILES_VS_COUNT)
 list(LENGTH HLSL_FILES_PS HLSL_FILES_PS_COUNT)
 math(EXPR HLSL_FILES_COUNT "${HLSL_FILES_VS_COUNT} + ${HLSL_FILES_PS_COUNT}")
 
-add_custom_target(SolsticeShaders ALL COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/SolsticeShaders COMMENT "Building ${HLSL_FILES_COUNT} shaders" VERBATIM)
+add_custom_target(AuraLBShaders ALL COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/AuraLBShaders COMMENT "Building ${HLSL_FILES_COUNT} shaders" VERBATIM)
 
 foreach(FILE ${HLSL_FILES_VS})
     get_filename_component(FILE_WE ${FILE} NAME_WE)
-    add_custom_command(TARGET SolsticeShaders
+    add_custom_command(TARGET AuraLBShaders
             COMMAND cmd /c fxc.exe /nologo /Evertex_main /T vs_5_0 /Zi /Fh ${SHADER_BIN_DIR}/${FILE_WE}.inc /Fd ${CMAKE_BINARY_DIR}/${FILE_WE}.pdb ${FILE} > nul
             DEPENDS ${FILE}.
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
@@ -113,7 +113,7 @@ endforeach(FILE)
 
 foreach(FILE ${HLSL_FILES_PS})
     get_filename_component(FILE_WE ${FILE} NAME_WE)
-    add_custom_command(TARGET SolsticeShaders
+    add_custom_command(TARGET AuraLBShaders
             COMMAND cmd /c fxc.exe /nologo /Epixel_main /T ps_5_0 /Zi /Fh ${SHADER_BIN_DIR}/${FILE_WE}.inc /Fd ${CMAKE_BINARY_DIR}/${FILE_WE}.pdb ${FILE} > nul
             DEPENDS ${FILE}
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
@@ -173,8 +173,8 @@ add_compile_options($<$<CONFIG:Release>:/MP>) # multi-threaded compilation
 add_compile_options($<$<CONFIG:Release>:/Oy->) # omit frame pointers
 
 
-set(SOLSTICE_VERSION "v1.0.0")
-add_compile_definitions(SOLSTICE_VERSION="${SOLSTICE_VERSION}")
+set(AURALB_VERSION "v1.0.0")
+add_compile_definitions(AURALB_VERSION="${AURALB_VERSION}")
 
 add_definitions(-DWIN32_LEAN_AND_MEAN)
 
@@ -230,9 +230,9 @@ endforeach()
 
 add_resources(resource_files ${resource_files})
 
-add_library(Solstice SHARED ${sourceFiles} ${resource_files})
-set_property(TARGET Solstice PROPERTY UNITY_BUILD TRUE)
-add_dependencies(${PROJECT_NAME} generate_build_info SolsticeShaders)
+add_library(AuraLB SHARED ${sourceFiles} ${resource_files})
+set_property(TARGET AuraLB PROPERTY UNITY_BUILD TRUE)
+add_dependencies(${PROJECT_NAME} generate_build_info AuraLBShaders)
 
 set(RESOURCE_HEADER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/src/Utils/Resources.hpp")
 set(RESOURCE_SOURCE_FILE "${CMAKE_CURRENT_SOURCE_DIR}/src/Utils/Resources.cpp")
@@ -315,15 +315,15 @@ add_subdirectory(include/nes)
 set_property(TARGET DirectXTK PROPERTY UNITY_BUILD FALSE)
 set_property(TARGET minhook PROPERTY UNITY_BUILD FALSE)
 
-target_include_directories(Solstice PRIVATE include/ImGui)
-target_include_directories(Solstice PRIVATE include/Kiero)
+target_include_directories(AuraLB PRIVATE include/ImGui)
+target_include_directories(AuraLB PRIVATE include/Kiero)
 
 
-target_link_libraries(Solstice PRIVATE OpenMP::OpenMP_CXX  DirectXTK spdlog version.lib nlohmann_json glm minhook kiero nuvola_event_system libhat dbghelp.lib winmm.lib magic_enum d3d12.lib d3d11.lib d2d1.lib dxgi.lib dxguid.lib dwrite.lib winmm.lib dbghelp.lib comctl32.lib ws2_32.lib cryptopp ole32.lib Mmdevapi.lib WindowsApp.lib OneCore.lib )
+target_link_libraries(AuraLB PRIVATE OpenMP::OpenMP_CXX  DirectXTK spdlog version.lib nlohmann_json glm minhook kiero nuvola_event_system libhat dbghelp.lib winmm.lib magic_enum d3d12.lib d3d11.lib d2d1.lib dxgi.lib dxguid.lib dwrite.lib winmm.lib dbghelp.lib comctl32.lib ws2_32.lib cryptopp ole32.lib Mmdevapi.lib WindowsApp.lib OneCore.lib )
 
-set_property(TARGET Solstice nlohmann_json minhook spdlog cryptopp  DirectXTK glm kiero nuvola_event_system magic_enum libhat PROPERTY MSVC_RUNTIME_LIBRARY "$<$<CONFIG:Debug>:MultiThreadedDLL>$<$<CONFIG:Release>:MultiThreaded>")
+set_property(TARGET AuraLB nlohmann_json minhook spdlog cryptopp  DirectXTK glm kiero nuvola_event_system magic_enum libhat PROPERTY MSVC_RUNTIME_LIBRARY "$<$<CONFIG:Debug>:MultiThreadedDLL>$<$<CONFIG:Release>:MultiThreaded>")
 
 
-target_precompile_headers(Solstice PRIVATE
+target_precompile_headers(AuraLB PRIVATE
         "$<$<COMPILE_LANGUAGE:CXX>:<src/pch.hpp$<ANGLE-R>>"
 )

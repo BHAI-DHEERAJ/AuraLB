@@ -271,7 +271,7 @@ bool D3DHook::createTextureFromData(const uint8_t* data, int width, int height, 
 
 HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flags)
 {
-    if (Solstice::mRequestEject)
+    if (AuraLB::mRequestEject)
     {
         return oPresent(swapChain, syncInterval, flags);
     }
@@ -285,7 +285,7 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
             static bool msgwarn = false;
             if (!msgwarn)
             {
-                NotifyUtils::notify("WARNING! Solstice is currently running in D3D11 mode. \nThis is NOT recommended and may cause instability.\nI strongly advise you to use D3D12 for the time being.", 15.f, Notification::Type::Warning);
+                NotifyUtils::notify("WARNING! AuraLB is currently running in D3D11 mode. \nThis is NOT recommended and may cause instability.\nI strongly advise you to use D3D12 for the time being.", 15.f, Notification::Type::Warning);
                 msgwarn = true;
             }
         }
@@ -293,7 +293,7 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
         if (swapChain->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void **>(&gDevice12)) == S_OK) {
             spdlog::info("[D3D] D3D12 Device acquired");
 
-            if (Solstice::Prefs->mFallbackToD3D11)
+            if (AuraLB::Prefs->mFallbackToD3D11)
             {
                 ID3D12Device* bad_device;
                 if (SUCCEEDED(swapChain->GetDevice(IID_PPV_ARGS(&bad_device))))
@@ -380,7 +380,7 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
             DXGI_SWAP_CHAIN_DESC sd;
             swapChain->GetDesc(&sd);
             wnd = sd.OutputWindow;
-            Solstice::GameWindow = wnd;*/
+            AuraLB::GameWindow = wnd;*/
 
             swapChain->GetBuffer(0, IID_PPV_ARGS(mBackBuffer11Tex.at(0).put()));
             gDevice11->CreateRenderTargetView(mBackBuffer11Tex.at(0).get(), NULL, mBackBuffer11Rtv.at(0).put());
@@ -389,7 +389,7 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
             DXGI_SWAP_CHAIN_DESC sd;
             CHECK_HR(swapChain->GetDesc(&sd));
             wnd = sd.OutputWindow;
-            //Solstice::GameWindow = wnd;
+            //AuraLB::GameWindow = wnd;
 
             D3D11_RESOURCE_FLAGS backBuffer11Flags = {};
             backBuffer11Flags.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
@@ -538,7 +538,7 @@ void D3DHook::initImGui(ID3D11Device* device, ID3D11DeviceContext* deviceContext
     {
         auto res = &ResourceLoader::Resources["skinblinker.txt"];
 
-        FileUtils::writeResourceToFile(res, FileUtils::getSolsticeDir() + "BlinkerSkins\\README.txt");
+        FileUtils::writeResourceToFile(res, FileUtils::getAuraLBDir() + "BlinkerSkins\\README.txt");
 
         onc = true;
     }
@@ -592,11 +592,11 @@ void D3DHook::init()
 static inline bool isd3d12 = false;
 void D3DHook::s_init()
 {
-    Solstice::console->info("Initializing D3DHook");
+    AuraLB::console->info("Initializing D3DHook");
     // Attempt to init on D3D12
     if (kiero::init(kiero::RenderType::D3D12) == kiero::Status::Success)
     {
-        Solstice::console->info("Initialized kiero [D3D12]");
+        AuraLB::console->info("Initialized kiero [D3D12]");
         /*
         kiero::bind<&IDXGISwapChain::Present>(&oPresent, &D3DHook::present);
         kiero::bind<&IDXGISwapChain3::ResizeBuffers1>(&oResizeBuffers1, &D3DHook::resizeBuffers1);*/
@@ -606,11 +606,11 @@ void D3DHook::s_init()
         void* _oResize1 = nullptr;
 
         if (MH_CreateHook(_present, reinterpret_cast<void*>(&D3DHook::present), &_oPresent) != MH_OK) {
-            Solstice::console->critical("Present hook fail");
+            AuraLB::console->critical("Present hook fail");
             return;
         }
         if (MH_CreateHook(_resize1, reinterpret_cast<void*>(&D3DHook::resizeBuffers1), &_oResize1) != MH_OK) {
-            Solstice::console->critical("ResizeBuffers1 hook fail");
+            AuraLB::console->critical("ResizeBuffers1 hook fail");
             MH_RemoveHook(_present);
             return;
         }
@@ -624,7 +624,7 @@ void D3DHook::s_init()
         // Else, attempt to init on D3D11
     } else if (kiero::init(kiero::RenderType::D3D11) == kiero::Status::Success)
     {
-        Solstice::console->info("Initialized kiero [D3D11]");
+        AuraLB::console->info("Initialized kiero [D3D11]");
         /*
         kiero::bind<&IDXGISwapChain::Present>(&oPresent, &D3DHook::present);
         kiero::bind<&IDXGISwapChain::ResizeBuffers>(&oResizeBuffers, &D3DHook::resizeBuffers);*/
@@ -634,11 +634,11 @@ void D3DHook::s_init()
         void* _oResize = nullptr;
 
         if (MH_CreateHook(_present, reinterpret_cast<void*>(&D3DHook::present), &_oPresent) != MH_OK) {
-            Solstice::console->critical("Present hook fail");
+            AuraLB::console->critical("Present hook fail");
             return;
         }
         if (MH_CreateHook(_resize, reinterpret_cast<void*>(&D3DHook::resizeBuffers), &_oResize) != MH_OK) {
-            Solstice::console->critical("ResizeBuffers1 hook fail");
+            AuraLB::console->critical("ResizeBuffers1 hook fail");
             MH_RemoveHook(_present);
             return;
         }
@@ -650,8 +650,8 @@ void D3DHook::s_init()
         MH_EnableHook(_resize);
         return;
     }
-    Solstice::console->error("Failed to initialize kiero");
-    MessageBoxA(NULL, "Failed to initialize kiero", "Solstice", MB_OK | MB_ICONERROR);
+    AuraLB::console->error("Failed to initialize kiero");
+    MessageBoxA(NULL, "Failed to initialize kiero", "AuraLB", MB_OK | MB_ICONERROR);
 }
 void D3DHook::shutdown()
 {
@@ -660,7 +660,7 @@ void D3DHook::shutdown()
 
 void D3DHook::s_shutdown()
 {
-    Solstice::console->info("Shutting down D3DHook");
+    AuraLB::console->info("Shutting down D3DHook");
     FrameTransforms.reset();
     void* _present = kiero::getMethod<&IDXGISwapChain::Present, void*>();
     void* _resize1 = kiero::getMethod<&IDXGISwapChain3::ResizeBuffers1, void*>();

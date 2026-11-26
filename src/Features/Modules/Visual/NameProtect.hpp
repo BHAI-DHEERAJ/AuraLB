@@ -15,7 +15,7 @@ public:
         };
 
         // god fucking dammit alteik
-        mNewName = Solstice::Prefs->mStreamerName;
+        mNewName = AuraLB::Prefs->mStreamerName;
     }
     std::string mNewName = "";
 

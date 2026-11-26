@@ -8,7 +8,7 @@
 /*
 void Auth::init()
 {
-    if (!InternetCheckConnectionA(xorstr_("https://dllserver.solstice.works"), FLAG_ICC_FORCE_CONNECTION, 0)) {
+    if (!InternetCheckConnectionA(xorstr_("https://dllserver.auralb.works"), FLAG_ICC_FORCE_CONNECTION, 0)) {
         exit();
     }
 
@@ -60,7 +60,7 @@ bool Auth::isPrivateUser()
             return success;
         } catch (nlohmann::json::exception& e) {
 #ifdef __DEBUG__
-            Solstice::console->error(e.what());
+            AuraLB::console->error(e.what());
 #endif
             return false;
         }

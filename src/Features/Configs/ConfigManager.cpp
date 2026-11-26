@@ -14,7 +14,7 @@
 
 std::string ConfigManager::getConfigPath()
 {
-    return FileUtils::getSolsticeDir() + "Configs\\";
+    return FileUtils::getAuraLBDir() + "Configs\\";
 }
 
 bool ConfigManager::configExists(const std::string& name)

@@ -9,10 +9,10 @@ class Nametags : public ModuleBase<Nametags>
 {
 public:
     enum class Style {
-        Solstice
+        AuraLB
     };
 
-    EnumSettingT<Style> mStyle = EnumSettingT<Style>("Style", "The style of the nametags.", Style::Solstice, "Solstice");
+    EnumSettingT<Style> mStyle = EnumSettingT<Style>("Style", "The style of the nametags.", Style::AuraLB, "AuraLB");
     BoolSetting mShowFriends = BoolSetting("Show Friends", "Whether or not to render the nametags on friends.", true);
     BoolSetting mRenderLocal = BoolSetting("Render Local", "Whether or not to render the nametags on the local player.", false);
     BoolSetting mDistanceScaledFont = BoolSetting("Distance Scaled Font", "Whether to scale the font based on distance", true);

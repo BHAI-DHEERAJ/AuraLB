@@ -110,9 +110,9 @@ void TestCommand::execute(const std::vector<std::string>& args)
     if (arg == "enforcedebug")
     {
 #ifdef __DEBUG__
-        Solstice::Prefs->mEnforceDebugging = !Solstice::Prefs->mEnforceDebugging;
-        PreferenceManager::save(Solstice::Prefs);
-        ChatUtils::displayClientMessage("Enforce debugging set to {}", Solstice::Prefs->mEnforceDebugging ? "true" : "false");
+        AuraLB::Prefs->mEnforceDebugging = !AuraLB::Prefs->mEnforceDebugging;
+        PreferenceManager::save(AuraLB::Prefs);
+        ChatUtils::displayClientMessage("Enforce debugging set to {}", AuraLB::Prefs->mEnforceDebugging ? "true" : "false");
         ChatUtils::displayClientMessage("You may need to reinject for this to take effect.");
 #else
         ChatUtils::displayClientMessage("This command is only available in debug builds.");

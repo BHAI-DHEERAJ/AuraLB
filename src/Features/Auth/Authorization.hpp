@@ -19,8 +19,8 @@ class Auth
 public:
     /*
     std::string UniqueID = "";
-    std::string uniqueIdFile = FileUtils::getSolsticeDir() + xorstr_("uniqueId.txt");
-    static inline std::string url = xorstr_("https://dllserver.solstice.works/hasPrivateAccess?uniqueId=");
+    std::string uniqueIdFile = FileUtils::getAuraLBDir() + xorstr_("uniqueId.txt");
+    static inline std::string url = xorstr_("https://dllserver.auralb.works/hasPrivateAccess?uniqueId=");
     static inline std::string url2 = xorstr_("https://www.timeapi.io/api/Time/current/zone?timeZone=UTC");
 
     void init();

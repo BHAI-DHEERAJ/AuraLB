@@ -57,7 +57,7 @@ void ExceptionHandler::init()
 
 void ExceptionHandler::makeCrashLog(const std::string& text, DWORD exceptionCode)
 {
-    std::string excPath = FileUtils::getSolsticeDir() + xorstr_("crash.log");
+    std::string excPath = FileUtils::getAuraLBDir() + xorstr_("crash.log");
 
     std::ofstream excFile(excPath, std::ios::app);
 
@@ -87,9 +87,9 @@ void ExceptionHandler::makeCrashLog(const std::string& text, DWORD exceptionCode
 
         // Append the exception code then divider
         excFile << xorstr_("Exception Code: 0x") << fmt::format(xorstr_("{:X}"), exceptionCode) << xorstr_("\n");
-        excFile << xorstr_("Solstice commit: ") << SOLSTICE_BUILD_VERSION << xorstr_("\n");
-        excFile << xorstr_("Solstice branch: ") << SOLSTICE_BUILD_BRANCH << xorstr_("\n");
-        excFile << xorstr_("Solstice commit msg: ") << SOLSTICE_BUILD_COMMIT_MESSAGE << xorstr_("\n");
+        excFile << xorstr_("AuraLB commit: ") << AURALB_BUILD_VERSION << xorstr_("\n");
+        excFile << xorstr_("AuraLB branch: ") << AURALB_BUILD_BRANCH << xorstr_("\n");
+        excFile << xorstr_("AuraLB commit msg: ") << AURALB_BUILD_COMMIT_MESSAGE << xorstr_("\n");
         excFile << xorstr_("Minecraft version: ") << ProcUtils::getVersion() << xorstr_("\n");
         excFile << xorstr_("----------------------------------------\n");
         excFile.flush();

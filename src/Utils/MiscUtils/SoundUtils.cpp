@@ -25,8 +25,8 @@ void SoundUtils::playSoundFromEmbeddedResource(std::string resourceName, float v
             return;
         }
         Resource& soundResource = ResourceLoader::Resources[resourceName];
-        std::string path = FileUtils::getSolsticeDir() + "Audio\\" + resourceName;
-        audioManager.BasePath = FileUtils::getSolsticeDir() + "Audio\\";
+        std::string path = FileUtils::getAuraLBDir() + "Audio\\" + resourceName;
+        audioManager.BasePath = FileUtils::getAuraLBDir() + "Audio\\";
         if (!FileUtils::fileExists(path))
         {
             std::ofstream file(path, std::ios::binary);

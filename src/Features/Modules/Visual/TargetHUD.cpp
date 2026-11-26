@@ -238,7 +238,7 @@ void TargetHUD::onRenderEvent(RenderEvent& event)
     if (!ClientInstance::get()->getLevelRenderer()) return;
 
     auto drawList = ImGui::GetBackgroundDrawList();
-    if (mStyle.mValue != Style::Solstice)
+    if (mStyle.mValue != Style::AuraLB)
     {
         return;
     }

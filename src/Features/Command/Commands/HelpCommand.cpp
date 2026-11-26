@@ -43,7 +43,7 @@ void HelpCommand::execute(const std::vector<std::string>& args)
     bool first = true;
     for (const auto& s : gFeatureManager->mScriptManager->mScripts)
     {
-        if (s->type != SolsticeScriptType::COMMAND) continue;
+        if (s->type != AuraLBScriptType::COMMAND) continue;
 
         auto command = std::static_pointer_cast<CommandScript>(s);
 

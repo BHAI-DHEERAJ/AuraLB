@@ -21,9 +21,9 @@ std::string FileUtils::getRoamingStatePath()
     return std::string(appdata) + "\\..\\Local\\Packages\\Microsoft.MinecraftUWP_8wekyb3d8bbwe\\RoamingState\\";
 }
 
-std::string FileUtils::getSolsticeDir()
+std::string FileUtils::getAuraLBDir()
 {
-    return getRoamingStatePath() + xorstr_("Solstice\\");
+    return getRoamingStatePath() + xorstr_("AuraLB\\");
 }
 
 bool FileUtils::fileExists(const std::string& path)
@@ -42,17 +42,17 @@ void FileUtils::createDirectory(const std::string& path)
 
 void FileUtils::validateDirectories()
 {
-    createDirectory(getSolsticeDir());
-    createDirectory(getSolsticeDir() + "Configs\\");
-    createDirectory(getSolsticeDir() + "Templates\\");
-    createDirectory(getSolsticeDir() + "Databases\\");
-    createDirectory(getSolsticeDir() + "Skins\\"); //(skin stealing)
-    createDirectory(getSolsticeDir() + "BlinkerSkins\\"); //(skin blinking)
-    createDirectory(getSolsticeDir() + "Audio\\");
-    createDirectory(getSolsticeDir() + "Scripts\\");
-    createDirectory(getSolsticeDir() + "Scripts\\Commands\\");
-    createDirectory(getSolsticeDir() + "Scripts\\Modules\\");
-    //createFile(getSolsticeDir() + "Scripts\\Libs\\");
+    createDirectory(getAuraLBDir());
+    createDirectory(getAuraLBDir() + "Configs\\");
+    createDirectory(getAuraLBDir() + "Templates\\");
+    createDirectory(getAuraLBDir() + "Databases\\");
+    createDirectory(getAuraLBDir() + "Skins\\"); //(skin stealing)
+    createDirectory(getAuraLBDir() + "BlinkerSkins\\"); //(skin blinking)
+    createDirectory(getAuraLBDir() + "Audio\\");
+    createDirectory(getAuraLBDir() + "Scripts\\");
+    createDirectory(getAuraLBDir() + "Scripts\\Commands\\");
+    createDirectory(getAuraLBDir() + "Scripts\\Modules\\");
+    //createFile(getAuraLBDir() + "Scripts\\Libs\\");
 
 
     spdlog::info("Directories created successfully.");

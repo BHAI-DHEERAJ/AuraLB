@@ -9,7 +9,7 @@
 class FileUtils {
 public:
     static std::string getRoamingStatePath();
-    static std::string getSolsticeDir();
+    static std::string getAuraLBDir();
     static bool fileExists(const std::string& path);
     static void createDirectory(const std::string& path);
     static void validateDirectories();

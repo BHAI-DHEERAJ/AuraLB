@@ -104,25 +104,25 @@ LRESULT CALLBACK WndProcHook::onDetour(HWND HWND, UINT Msg, WPARAM wParam, LPARA
 void WndProcHook::init()
 {
 	std::thread([&] {
-        while (!Solstice::mRequestEject)
+        while (!AuraLB::mRequestEject)
         {
-            if (Solstice::GameWindow && Solstice::mReadyWindow)
+            if (AuraLB::GameWindow && AuraLB::mReadyWindow)
             {
                 break;
             }
 
             Sleep(1);
         }
-        if (Solstice::mRequestEject)
+        if (AuraLB::mRequestEject)
         {
             return;
         }
 
-        mDetour = reinterpret_cast<WNDPROC>(SetWindowLongPtrA(Solstice::GameWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(onDetour)));
+        mDetour = reinterpret_cast<WNDPROC>(SetWindowLongPtrA(AuraLB::GameWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(onDetour)));
 		}).detach();
 }
 
 void WndProcHook::shutdown()
 {
-    SetWindowLongPtrA(Solstice::GameWindow, GWLP_WNDPROC, (LONG_PTR)mDetour);
+    SetWindowLongPtrA(AuraLB::GameWindow, GWLP_WNDPROC, (LONG_PTR)mDetour);
 }

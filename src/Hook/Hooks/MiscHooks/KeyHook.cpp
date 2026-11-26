@@ -4,7 +4,7 @@
 
 #include "KeyHook.hpp"
 
-#include <Solstice.hpp>
+#include <AuraLB.hpp>
 #include <Features/Modules/Visual/ClickGui.hpp>
 #include <Features/Events/KeyEvent.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
@@ -129,7 +129,7 @@ void KeyHook::onKey(uint32_t key, bool isDown)
 
     if (key == VK_END && isDown && ClientInstance::get()->getScreenName() != "chat_screen" && !ImGui::GetIO().WantCaptureKeyboard && !ImGui::GetIO().WantTextInput)
     {
-        Solstice::mRequestEject = true;
+        AuraLB::mRequestEject = true;
     }
 
     Keyboard::mPressedKeys[key] = isDown;

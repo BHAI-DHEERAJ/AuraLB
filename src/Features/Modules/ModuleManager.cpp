@@ -301,7 +301,7 @@ void ModuleManager::init()
 	//  gFeatureManager->mDispatcher->listen<FovEvent, &Zoom::onFov>(getModule<Zoom>());
 
 	std::string oldHash = OAuthUtils::getLastCommitHash();
-	std::string latestHash = SOLSTICE_BUILD_VERSION;
+	std::string latestHash = AURALB_BUILD_VERSION;
 	if (oldHash != latestHash && oldHash != "")
 	{
 		spdlog::info("Adding UpdateForm module, oldHash: {}, latestHash: {}", oldHash, latestHash);
@@ -462,8 +462,8 @@ void ModuleManager::onClientTick()
 nlohmann::json ModuleManager::serialize() const
 {
 	nlohmann::json j;
-	j["client"] = "Solstice";
-	j["version"] = SOLSTICE_VERSION;
+	j["client"] = "AuraLB";
+	j["version"] = AURALB_VERSION;
 	j["modules"] = nlohmann::json::array();
 
 	for (const auto& module : mModules)
@@ -478,8 +478,8 @@ nlohmann::json ModuleManager::serializeModule(Module* module)
 {
 	// same as above but only for the specified module
 	nlohmann::json j;
-	j["client"] = "Solstice";
-	j["version"] = SOLSTICE_VERSION;
+	j["client"] = "AuraLB";
+	j["version"] = AURALB_VERSION;
 	j["modules"] = nlohmann::json::array();
 
 	j["modules"].push_back(module->serialize());
@@ -491,12 +491,12 @@ void ModuleManager::deserialize(const nlohmann::json& j, bool showMessages)
 {
 	// Get the version of the config
 	const std::string version = j["version"];
-	std::string currentVersion = SOLSTICE_VERSION;
+	std::string currentVersion = AURALB_VERSION;
 
 	if (version != currentVersion)
 	{
 		spdlog::warn("Config version mismatch. Expected: {}, Got: {}", currentVersion, version);
-		ChatUtils::displayClientMessage("§eWarning: The specified config is from a different version of Solstice. §cSome settings may not be loaded§e.");
+		ChatUtils::displayClientMessage("§eWarning: The specified config is from a different version of AuraLB. §cSome settings may not be loaded§e.");
 	}
 
 	int modulesLoaded = 0;

@@ -8,7 +8,7 @@ class CustomChat : public ModuleBase<CustomChat> {
 public:
     NumberSetting mMaxLifeTime = NumberSetting("Life Time", "The max amount of seconds a message will be displayed for", 5, 1, 8, 1);
 
-    CustomChat() : ModuleBase("CustomChat", "A customized, Solstice-themed chat!", ModuleCategory::Visual, 0, false) {
+    CustomChat() : ModuleBase("CustomChat", "A customized, AuraLB-themed chat!", ModuleCategory::Visual, 0, false) {
         mNames = {
             {Lowercase, "customchat"},
             {LowercaseSpaced, "custom chat"},

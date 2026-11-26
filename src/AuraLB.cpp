@@ -2,7 +2,7 @@
 // Created by vastrakai on 6/24/2024.
 //
 //Test commit
-#include "Solstice.hpp"
+#include "AuraLB.hpp"
 
 
 #include <fstream>
@@ -38,11 +38,11 @@
 
 
 #ifdef __DEBUG__
-std::string title = "[" + std::string(SOLSTICE_BUILD_VERSION_SHORT) + "-" + std::string(SOLSTICE_BUILD_BRANCH) + "] [debug]";
+std::string title = "[" + std::string(AURALB_BUILD_VERSION_SHORT) + "-" + std::string(AURALB_BUILD_BRANCH) + "] [debug]";
 #elif __PRIVATE_BUILD__
-std::string title = "[" + std::string(SOLSTICE_BUILD_VERSION_SHORT) + "-" + std::string(SOLSTICE_BUILD_BRANCH) + "] [private]";
+std::string title = "[" + std::string(AURALB_BUILD_VERSION_SHORT) + "-" + std::string(AURALB_BUILD_BRANCH) + "] [private]";
 #else
-std::string title = "[" + std::string(SOLSTICE_BUILD_VERSION_SHORT) + "-" + std::string(SOLSTICE_BUILD_BRANCH) + "]";
+std::string title = "[" + std::string(AURALB_BUILD_VERSION_SHORT) + "-" + std::string(AURALB_BUILD_BRANCH) + "]";
 #endif
 
 
@@ -59,8 +59,8 @@ void setTitle(std::string title)
     std::wstring wtitle(s, 0);
     MultiByteToWideChar(CP_UTF8, 0, title.c_str(), -1, wtitle.data(), s);
 
-    SetWindowTextW(Solstice::GameWindow, wtitle.c_str());
-    Solstice::mReadyWindow = true;
+    SetWindowTextW(AuraLB::GameWindow, wtitle.c_str());
+    AuraLB::mReadyWindow = true;
     /*
     auto w = winrt::Windows::ApplicationModel::Core::CoreApplication::MainView().CoreWindow().Dispatcher().RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [title]() {
         winrt::Windows::UI::ViewManagement::ApplicationView::GetForCurrentView().Title(winrt::to_hstring(title));
@@ -71,9 +71,9 @@ std::vector<unsigned char> gBpBytes = {0x1c}; // Defines the new offset for mInH
 DEFINE_PATCH_FUNC(patchInHandSlot, SigManager::ItemInHandRenderer_renderItem_bytepatch2+2, gBpBytes);
 
 // called using winrt::Windows::ApplicationModel::Core::CoreApplication::MainView().CoreWindow().Dispatcher().RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&]()
-void Solstice::init(HMODULE hModule)
+void AuraLB::init(HMODULE hModule)
 {
-    Solstice::GameWindow = FindWindowA(NULL, "Minecraft"); 
+    AuraLB::GameWindow = FindWindowA(NULL, "Minecraft"); 
 
     // Not doing this could cause crashes if you inject too soon
     // Honestly, I don't think this helps much but it's not a bad idea to have it here
@@ -88,10 +88,10 @@ void Solstice::init(HMODULE hModule)
     Logger::initialize();
 #endif
 
-    console = spdlog::stdout_color_mt(CC(21, 207, 148) + "solstice" + ANSI_COLOR_RESET, spdlog::color_mode::automatic);
+    console = spdlog::stdout_color_mt(CC(21, 207, 148) + "AuraLB" + ANSI_COLOR_RESET, spdlog::color_mode::automatic);
 
     // Create a file logger sink
-    std::string logFile = FileUtils::getSolsticeDir() + xorstr_("solstice.log");
+    std::string logFile = FileUtils::getAuraLBDir() + xorstr_("AuraLB.log");
 
     // Don't use the file sink if the log file doesn't exist
     auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
@@ -99,9 +99,9 @@ void Solstice::init(HMODULE hModule)
     console_sink->set_level(spdlog::level::trace);
     console->set_level(spdlog::level::trace);
     console->set_pattern("[" + CC(255, 135, 0) + "%H:%M:%S.%e" + ANSI_COLOR_RESET + "] [%n] [%^%l%$] %v");
-    spdlog::set_default_logger(std::make_shared<spdlog::logger>(CC(21, 207, 148) + "solstice" + ANSI_COLOR_RESET, spdlog::sinks_init_list{console_sink}));
+    spdlog::set_default_logger(std::make_shared<spdlog::logger>(CC(21, 207, 148) + "AuraLB" + ANSI_COLOR_RESET, spdlog::sinks_init_list{console_sink}));
 
-    console->info("Welcome to " + CC(0, 255, 0) + "Solstice" + ANSI_COLOR_RESET + "!"
+    console->info("Welcome to " + CC(0, 255, 0) + "AuraLB" + ANSI_COLOR_RESET + "!"
 #ifdef __DEBUG__
         + CC(255, 0, 0) + " [Debug] " + ANSI_COLOR_RESET
 #endif
@@ -136,7 +136,7 @@ void Solstice::init(HMODULE hModule)
     {
         while (!IsDebuggerPresent())
         {
-            MessageBoxA(nullptr, "Please attach a debugger to continue.\nThis message is being shown because of your preference settings.", "Solstice", MB_OK | MB_ICONERROR);
+            MessageBoxA(nullptr, "Please attach a debugger to continue.\nThis message is being shown because of your preference settings.", "AuraLB", MB_OK | MB_ICONERROR);
             spdlog::info("Waiting for debugger...");
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
@@ -179,7 +179,7 @@ void Solstice::init(HMODULE hModule)
     {
         console->critical("Failed to find {} signatures/offsets!", failedSigs);
 #ifdef __DEBUG__
-        console->critical("Solstice should not be used in this state.");
+        console->critical("AuraLB should not be used in this state.");
         console->info("Type 'DEBUG' to continue, or press ENTER to exit.");
         std::string input;
         std::getline(std::cin, input);
@@ -233,11 +233,11 @@ void Solstice::init(HMODULE hModule)
     console->info("Press END to eject dll.");
     mLastTick = NOW;
 
-    mThread = std::thread(&Solstice::shutdownThread);
+    mThread = std::thread(&AuraLB::shutdownThread);
     mThread.detach();
 }
 
-void Solstice::shutdownThread()
+void AuraLB::shutdownThread()
 {
     // Wait for the user to press END
     bool firstCall = true;
@@ -246,7 +246,7 @@ void Solstice::shutdownThread()
     {
         if (firstCall)
         {
-            NotifyUtils::notify("Solstice initialized!", 5.0f, Notification::Type::Info);
+            NotifyUtils::notify("AuraLB initialized!", 5.0f, Notification::Type::Info);
             firstCall = false;
 
             std::string latestHash;
@@ -258,13 +258,13 @@ void Solstice::shutdownThread()
             }
             else if (!latestHash.empty())
             {
-                if (latestHash != SOLSTICE_BUILD_VERSION)
+                if (latestHash != AURALB_BUILD_VERSION)
                 {
-                    console->warn("Solstice is out of date! Latest commit: {}", latestHash);
-                    NotifyUtils::notify("There is a new version of Solstice available!\nIt is recommended to update.", 10.0f, Notification::Type::Warning);
-                    ChatUtils::displayClientMessage("§aThere is a new version of Solstice available! Download it from the Discord server.");
+                    console->warn("AuraLB is out of date! Latest commit: {}", latestHash);
+                    NotifyUtils::notify("There is a new version of AuraLB available!\nIt is recommended to update.", 10.0f, Notification::Type::Warning);
+                    ChatUtils::displayClientMessage("§aThere is a new version of AuraLB available! Download it from the Discord server.");
                 } else {
-                    console->info("Solstice is up to date!");
+                    console->info("AuraLB is up to date!");
                 }
             }
             else if(latestHash.empty())
@@ -321,7 +321,7 @@ void Solstice::shutdownThread()
     console->warn("Shutting down...");
 
     ClientInstance::get()->getMinecraftGame()->playUi("beacon.deactivate", 1, 1.0f);
-    ClientInstance::get()->getGuiData()->displayClientMessage("§asolstice§7 » §cEjected!");
+    ClientInstance::get()->getGuiData()->displayClientMessage("§aAuraLB§7 » §cEjected!");
 
     mInitialized = false;
     SigManager::deinitialize();

@@ -1,0 +1,121 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build AuraLB (x64 Release)
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # GenerateBuildInfo.cmake runs `git rev-parse` / `git log` / `git diff`,
+          # so the full history has to be available.
+          fetch-depth: 0
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+          # CMAKE_CXX_STANDARD 26 requires a recent MSVC (19.4x+).
+          vs-version: "17.14"
+
+      - name: Install CMake
+        uses: lukka/get-cmake@v1
+        with:
+          cmakeVersion: "3.31.6"
+
+      - name: Install Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Put MSYS2 binutils (ld) on PATH
+        shell: pwsh
+        run: |
+          # CMakeLists.txt embeds the files in resources/ into the DLL by calling
+          # `ld -r -b binary`. On Windows that needs GNU binutils, which is not
+          # part of MSVC. The windows-2022 image ships MSYS2 with mingw64
+          # binutils at C:\msys64\mingw64\bin (not on PATH by default).
+          $ld = "C:\msys64\mingw64\bin\ld.exe"
+          if (-not (Test-Path $ld)) {
+            Write-Error "GNU ld not found at $ld - the runner image layout may have changed."
+            exit 1
+          }
+          Write-Host "Using $ld"
+          & $ld --version | Select-Object -First 1
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\msys64\mingw64\bin"
+          Add-Content -Path $env:GITHUB_ENV -Value "LD_COMMAND=$ld"
+
+      - name: Verify toolchain
+        shell: pwsh
+        run: |
+          # fxc.exe (HLSL) comes from the Windows SDK and is put on PATH by
+          # msvc-dev-cmd; ld.exe (GNU binutils) comes from MSYS2.
+          foreach ($tool in @("cl.exe", "fxc.exe", "ld.exe", "cmake", "ninja")) {
+            $cmd = Get-Command $tool -ErrorAction SilentlyContinue
+            if (-not $cmd) {
+              Write-Error "Required tool '$tool' is not on PATH."
+              exit 1
+            }
+            Write-Host "$tool -> $($cmd.Source)"
+          }
+
+      - name: Cache CPM dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/CPM
+          key: ${{ runner.os }}-auralb-cpm-${{ hashFiles('CMakeLists.txt', 'cmake/CPM.cmake') }}
+          restore-keys: |
+            ${{ runner.os }}-auralb-cpm-
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B out/build/x64-release -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_C_COMPILER=cl.exe `
+            -DCMAKE_CXX_COMPILER=cl.exe `
+            -DLD_COMMAND="$env:LD_COMMAND" `
+            -DCPM_SOURCE_CACHE="$env:USERPROFILE\.cache\CPM"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build out/build/x64-release --config Release --parallel
+
+      - name: Verify output
+        shell: pwsh
+        run: |
+          $dll = "out/build/x64-release/AuraLB.dll"
+          if (-not (Test-Path $dll)) {
+            Write-Error "Expected $dll to exist, but it was not produced."
+            exit 1
+          }
+          $item = Get-Item $dll
+          Write-Host "Built $($item.Name) ($([math]::Round($item.Length / 1MB, 2)) MB)"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraLB-x64-Release
+          path: |
+            out/build/x64-release/AuraLB.dll
+            out/build/x64-release/AuraLB.pdb
+          if-no-files-found: error
+          retention-days: 30

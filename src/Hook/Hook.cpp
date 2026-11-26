@@ -4,7 +4,7 @@
 
 #include "Hook.hpp"
 
-#include <Solstice.hpp>
+#include <AuraLB.hpp>
 
 void Hook::init()
 {
