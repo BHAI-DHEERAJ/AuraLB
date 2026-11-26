@@ -9,6 +9,7 @@
 #include <Features/Events/ClientTickEvent.hpp>
 
 #include "Combat/Aura.hpp"
+#include "Combat/AutoTotem.hpp"
 #include "Combat/AutoClicker.hpp"
 #include "Combat/Criticals.hpp"
 #include "Combat/HitBoxes.hpp"
@@ -162,6 +163,7 @@ void ModuleManager::init()
 	mModules.emplace_back(std::make_shared<Criticals>());
 	mModules.emplace_back(std::make_shared<InfiniteAura>());
 	mModules.emplace_back(std::make_shared<HitBoxes>());
+	mModules.emplace_back(std::make_shared<AutoTotem>());
 
 
 	// Movement

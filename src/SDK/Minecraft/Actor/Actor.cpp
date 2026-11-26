@@ -243,6 +243,11 @@ SimpleContainer* Actor::getArmorContainer()
 	return mContext.getComponent<ActorEquipmentComponent>()->mArmorContainer;
 }
 
+SimpleContainer* Actor::getOffhandContainer()
+{
+	return mContext.getComponent<ActorEquipmentComponent>()->mOffhandContainer;
+}
+
 PlayerInventory* Actor::getSupplies()
 {
 	return hat::member_at<PlayerInventory*>(this, OffsetProvider::Actor_mSupplies);

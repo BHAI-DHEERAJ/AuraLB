@@ -201,6 +201,7 @@ public:
     MaxAutoStepComponent* getMaxAutoStepComponent();
     MobHurtTimeComponent* getMobHurtTimeComponent();
     class SimpleContainer* getArmorContainer();
+    class SimpleContainer* getOffhandContainer();
     class PlayerInventory* getSupplies();
     class Level* getLevel();
     class SerializedSkinImpl* getSkin();
