@@ -36,7 +36,7 @@ jobs:
         with:
           arch: x64
           # CMAKE_CXX_STANDARD 26 requires a recent MSVC (19.4x+).
-          vs-version: "17.14"
+          vsversion: "17.14"
 
       - name: Install CMake
         uses: lukka/get-cmake@v4.5.1
@@ -46,28 +46,45 @@ jobs:
       - name: Install Ninja
         uses: seanmiddleditch/gha-setup-ninja@v5
 
-      - name: Put MSYS2 binutils (ld) on PATH
+      - name: Locate GNU binutils (ld)
         shell: pwsh
         run: |
           # CMakeLists.txt embeds the files in resources/ into the DLL by calling
-          # `ld -r -b binary`. On Windows that needs GNU binutils, which is not
-          # part of MSVC. The windows-2022 image ships MSYS2 with mingw64
-          # binutils at C:\msys64\mingw64\bin (not on PATH by default).
-          $ld = "C:\msys64\mingw64\bin\ld.exe"
-          if (-not (Test-Path $ld)) {
-            Write-Error "GNU ld not found at $ld - the runner image layout may have changed."
+          # `ld -r -b binary`. On Windows that needs GNU binutils, which does not
+          # ship with MSVC. The runner image provides GNU Binutils 2.44 in a few
+          # places depending on the image revision, so probe the known ones
+          # instead of hardcoding a single path.
+          $candidates = @(
+            "C:\msys64\mingw64\bin\ld.exe",
+            "C:\msys64\usr\bin\ld.exe",
+            "C:\Program Files\Git\usr\bin\ld.exe",
+            "C:\Program Files\Git\mingw64\bin\ld.exe",
+            "C:\ProgramData\chocolatey\bin\ld.exe"
+          )
+
+          $ld = $null
+          foreach ($c in $candidates) {
+            if (Test-Path $c) { $ld = $c; break }
+          }
+          if (-not $ld) {
+            $cmd = Get-Command ld.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $ld = $cmd.Source }
+          }
+          if (-not $ld) {
+            Write-Error "Could not find GNU ld.exe on this runner."
             exit 1
           }
-          Write-Host "Using $ld"
+
+          Write-Host "Using GNU ld: $ld"
           & $ld --version | Select-Object -First 1
-          Add-Content -Path $env:GITHUB_PATH -Value "C:\msys64\mingw64\bin"
           Add-Content -Path $env:GITHUB_ENV -Value "LD_COMMAND=$ld"
+          Add-Content -Path $env:GITHUB_PATH -Value (Split-Path -Parent $ld)
 
       - name: Verify toolchain
         shell: pwsh
         run: |
           # fxc.exe (HLSL) comes from the Windows SDK and is put on PATH by
-          # msvc-dev-cmd; ld.exe (GNU binutils) comes from MSYS2.
+          # msvc-dev-cmd; ld.exe (GNU binutils) is located in the step above.
           foreach ($tool in @("cl.exe", "fxc.exe", "ld.exe", "cmake", "ninja")) {
             $cmd = Get-Command $tool -ErrorAction SilentlyContinue
             if (-not $cmd) {
