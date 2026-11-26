@@ -313,12 +313,16 @@ void ImRenderUtils::drawGlowRectangle(const ImVec4& pos, const ImColor& color, f
     {
         float spread = thickness * i * 1.6f;
         float layerAlpha = alpha * (1.f - (static_cast<float>(i) / (layers + 1))) * 0.5f;
-        list->AddRect(pos.x - spread, pos.y - spread, pos.z + spread, pos.w + spread,
+        list->AddRect(
+            ImVec2(pos.x - spread, pos.y - spread),
+            ImVec2(pos.z + spread, pos.w + spread),
             ImColor(color.Value.x, color.Value.y, color.Value.z, layerAlpha),
-            radius + spread, ImDrawFlags_RoundCornersAll, 0.f, thickness);
+            radius + spread, ImDrawFlags_RoundCornersAll, thickness);
     }
 
-    list->AddRect(pos.x, pos.y, pos.z, pos.w,
+    list->AddRect(
+        ImVec2(pos.x, pos.y),
+        ImVec2(pos.z, pos.w),
         ImColor(color.Value.x, color.Value.y, color.Value.z, alpha),
         radius, ImDrawFlags_RoundCornersAll, thickness);
 }
@@ -327,19 +331,28 @@ void ImRenderUtils::fillVerticalGradient(const ImVec4& pos, const ImColor& topCo
 {
     if (!ImGui::GetCurrentContext() || !list) return;
 
+    ImVec2 topLeft(pos.x, pos.y);
+    ImVec2 bottomRight(pos.z, pos.w);
+
     if (radius > 0.f)
     {
         // Rounded gradient: clip the gradient to a rounded path.
-        list->PushClipRect(pos.x, pos.y, pos.z, pos.w, true);
-        list->AddRectFilled(pos.x, pos.y, pos.z, pos.w,
+        list->PushClipRect(topLeft, bottomRight, true);
+        list->AddRectFilled(topLeft, bottomRight,
             ImColor(topColor.Value.x, topColor.Value.y, topColor.Value.z, topColor.Value.w * alpha),
             radius, ImDrawFlags_RoundCornersAll);
         list->PopClipRect();
     }
 
-    ImColor top(topColor.Value.x, topColor.Value.y, topColor.Value.z, topColor.Value.w * alpha);
-    ImColor bottom(bottomColor.Value.x, bottomColor.Value.y, bottomColor.Value.z, bottomColor.Value.w * alpha);
-    list->AddRectGradientV(pos.x, pos.y, pos.z, pos.w, top, bottom);
+    // AddRectFilledMultiColor blends the four corners, so the top corners get
+    // the first colour and the bottom ones the second colour, which gives a
+    // vertical gradient.
+    list->AddRectFilledMultiColor(
+        topLeft, bottomRight,
+        ImColor(topColor.Value.x, topColor.Value.y, topColor.Value.z, topColor.Value.w * alpha),
+        ImColor(topColor.Value.x, topColor.Value.y, topColor.Value.z, topColor.Value.w * alpha),
+        ImColor(bottomColor.Value.x, bottomColor.Value.y, bottomColor.Value.z, bottomColor.Value.w * alpha),
+        ImColor(bottomColor.Value.x, bottomColor.Value.y, bottomColor.Value.z, bottomColor.Value.w * alpha));
 }
 
 void ImRenderUtils::drawAccentBar(const ImVec4& pos, const ImColor& color, float alpha, float fillPercentage, float radius, ImDrawList* list)
@@ -350,7 +363,9 @@ void ImRenderUtils::drawAccentBar(const ImVec4& pos, const ImColor& color, float
     float filled = height * MathUtils::clamp(fillPercentage, 0.f, 1.f);
     if (filled <= 0.f) return;
 
-    list->AddRectFilled(pos.x, pos.w - filled, pos.z, pos.w,
+    list->AddRectFilled(
+        ImVec2(pos.x, pos.w - filled),
+        ImVec2(pos.z, pos.w),
         ImColor(color.Value.x, color.Value.y, color.Value.z, color.Value.w * alpha),
         radius, ImDrawFlags_RoundCornersAll);
 }
@@ -366,17 +381,15 @@ void ImRenderUtils::drawShimmer(const ImVec4& pos, const ImColor& color, float a
     const float bandWidth = width * 0.22f;
     float startX = pos.x - bandWidth + offset * (width + bandWidth * 2.f);
 
-    ImVec4 p1(startX, pos.y - height, startX + bandWidth, pos.w + height);
-    ImVec4 p2(startX + bandWidth * 0.55f, pos.y - height, startX + bandWidth * 1.55f, pos.w + height);
+    ImVec2 p1(startX, pos.y - height);
+    ImVec2 p2(startX + bandWidth * 0.55f, pos.y - height);
+    ImVec2 p3(startX + bandWidth * 1.55f, pos.w + height);
+    ImVec2 p4(startX + bandWidth, pos.w + height);
 
-    list->PushClipRect(pos.x, pos.y, pos.z, pos.w, true);
-    list->AddConvexPolyFilled(
-        {
-            ImVec2(p1.x, p1.y),
-            ImVec2(p2.x, p2.y),
-            ImVec2(p2.x, p2.w),
-            ImVec2(p1.x, p1.w)
-        },
+    const ImVec2 points[4] = { p1, p2, p3, p4 };
+
+    list->PushClipRect(ImVec2(pos.x, pos.y), ImVec2(pos.z, pos.w), true);
+    list->AddConvexPolyFilled(points, 4,
         ImColor(color.Value.x, color.Value.y, color.Value.z, color.Value.w * alpha));
     list->PopClipRect();
 }

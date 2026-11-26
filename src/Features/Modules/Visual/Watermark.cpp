@@ -99,7 +99,7 @@ void Watermark::onRenderEvent(RenderEvent& event)
 
     // Soft drop shadow under the badge.
     drawList->AddRectFilled(
-        ImVec4(badgeRect.x, badgeRect.y + 2.f, badgeRect.z, badgeRect.w + 2.f),
+        ImVec2(badgeRect.x, badgeRect.y + 2.f), ImVec2(badgeRect.z, badgeRect.w + 2.f),
         ImColor(0.f, 0.f, 0.f, 0.35f * anim), 8.f, ImDrawFlags_RoundCornersAll);
 
     // Badge body - vertical gradient between the two theme colours.

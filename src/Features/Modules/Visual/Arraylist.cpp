@@ -303,7 +303,8 @@ void Arraylist::onRenderEvent(RenderEvent& event)
             ImRenderUtils::drawGlowRectangle(outline, outlineColor, 0.5f, 6.f, 1.5f, drawList);
         }
 
-        drawList->AddRect(outline.x, outline.y, outline.z, outline.w,
+        drawList->AddRect(
+            ImVec2(outline.x, outline.y), ImVec2(outline.z, outline.w),
             ImColor(outlineColor.Value.x, outlineColor.Value.y, outlineColor.Value.z, 0.9f),
             6.f, ImDrawFlags_RoundCornersAll, 2.f);
     }
