@@ -26,7 +26,7 @@
 
 namespace
 {
-    constexpr int MaxRange = 96;
+    constexpr int FarmDetectorMaxRange = 96;
 
     // A farm component is only counted when there is at least this many of it
     // in the chunk, so a single stray hopper does not become a "farm".
@@ -115,7 +115,7 @@ void FarmDetector::scan()
     const int playerChunkX = static_cast<int>(std::floor(playerPos.x)) >> 4;
     const int playerChunkZ = static_cast<int>(std::floor(playerPos.z)) >> 4;
 
-    const int radius = std::min(MaxRange, static_cast<int>(mRange.as<int>())) >> 4;
+    const int radius = std::min(FarmDetectorMaxRange, static_cast<int>(mRange.as<int>())) >> 4;
 
     // Walk the chunks around the player one at a time. Only the chunks that
     // are actually loaded can be scanned, so the scan simply skips the ones

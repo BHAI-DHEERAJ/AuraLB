@@ -26,7 +26,7 @@
 
 namespace
 {
-    std::string toLower(std::string value)
+    std::string soundEspToLower(std::string value)
     {
         std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
             return static_cast<char>(std::tolower(c));
@@ -34,7 +34,7 @@ namespace
         return value;
     }
 
-    bool containsAny(const std::string& haystack, std::initializer_list<const char*> needles)
+    bool soundEspContainsAny(const std::string& haystack, std::initializer_list<const char*> needles)
     {
         for (const char* needle : needles)
         {
@@ -74,7 +74,7 @@ void SoundESP::onPacketInEvent(PacketInEvent& event)
     const std::string rawName = packet->mName;
     if (rawName.empty()) return;
 
-    const std::string lower = toLower(rawName);
+    const std::string lower = soundEspToLower(rawName);
     const SoundCategory category = categorize(lower);
     if (!isCategoryEnabled(category)) return;
 
@@ -254,7 +254,7 @@ void SoundESP::onRenderEvent(RenderEvent& event)
 SoundESP::SoundCategory SoundESP::categorize(const std::string& lowerName)
 {
     // ---- Containers ----
-    if (containsAny(lowerName, {
+    if (soundEspContainsAny(lowerName, {
         "chestopen", "chestclosed", "chest_open", "chest_close",
         "enderchest", "ender_chest",
         "shulkerboxopen", "shulkerboxclosed", "shulker_box",
@@ -267,7 +267,7 @@ SoundESP::SoundCategory SoundESP::categorize(const std::string& lowerName)
     }
 
     // ---- Pistons / mechanisms ----
-    if (containsAny(lowerName, {
+    if (soundEspContainsAny(lowerName, {
         "piston", "dispenser", "dropper", "observer",
         "portal", "tnt", "fuse", "explode", "brewing_stand",
         "brewingstand", "anvil", "repeater", "comparator", "lever",
@@ -279,7 +279,7 @@ SoundESP::SoundCategory SoundESP::categorize(const std::string& lowerName)
     }
 
     // ---- Block interactions ----
-    if (containsAny(lowerName, {
+    if (soundEspContainsAny(lowerName, {
         "door_open", "door_close", "dooropen", "doorclose",
         "trapdoor", "fence_gate", "gate", "button", "click",
         "wood_click", "stone_click", "place.", "dig.", "step.",
@@ -290,7 +290,7 @@ SoundESP::SoundCategory SoundESP::categorize(const std::string& lowerName)
     }
 
     // ---- Animals ----
-    if (containsAny(lowerName, {
+    if (soundEspContainsAny(lowerName, {
         "mob.", "animal", "cow", "pig", "sheep", "chicken", "wolf",
         "cat", "horse", "rabbit", "fox", "bee", "squid", "bat",
         "cow", "mooshroom", "llama", "parrot", "turtle", "panda",
@@ -304,7 +304,7 @@ SoundESP::SoundCategory SoundESP::categorize(const std::string& lowerName)
     }
 
     // ---- Environment ----
-    if (containsAny(lowerName, {
+    if (soundEspContainsAny(lowerName, {
         "ambient", "weather", "rain", "thunder", "cave", "underwater",
         "lava", "fire", "water", "wind", "music", "record", "ocean",
         "nether", "end.", "portal.ambient", "environment"

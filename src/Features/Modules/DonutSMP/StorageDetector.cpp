@@ -27,7 +27,7 @@ namespace
     constexpr int ScanBandSize = 4;
 
     // The largest radius we ever scan in one direction.
-    constexpr int MaxRange = 64;
+    constexpr int StorageDetectorMaxRange = 64;
 }
 
 void StorageDetector::onEnable()
@@ -100,7 +100,7 @@ void StorageDetector::scan()
                             static_cast<int>(std::floor(playerPos.y)),
                             static_cast<int>(std::floor(playerPos.z)));
 
-    const int radius = std::min(MaxRange, static_cast<int>(mRange.as<int>()));
+    const int radius = std::min(StorageDetectorMaxRange, static_cast<int>(mRange.as<int>()));
     const int minY = blockSource->getBuildDepth();
     const int maxY = blockSource->getBuildHeight();
 
@@ -155,7 +155,7 @@ void StorageDetector::scan()
                 Entry entry;
                 entry.pos = pos;
                 entry.name = std::move(name);
-                entry.storageKind = farm ? 0 : storageKindFor(entry.name);
+                entry.storageKind = farm ? 0 : static_cast<int>(storageKindFor(entry.name));
                 entry.isFarmBlock = farm;
                 entry.distance = glm::distance(glm::vec3(pos), playerPos);
                 found.push_back(std::move(entry));
@@ -203,9 +203,9 @@ bool StorageDetector::isEnabledFor(const std::string& name) const
     }
 }
 
-int StorageDetector::storageKindFor(const std::string& name) const
+DonutSMP::StorageKind StorageDetector::storageKindFor(const std::string& name) const
 {
-    return static_cast<int>(DonutSMP::classifyStorage(name));
+    return DonutSMP::classifyStorage(name);
 }
 
 bool StorageDetector::isFarmBlock(const std::string& name) const

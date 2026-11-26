@@ -24,7 +24,7 @@
 
 namespace
 {
-    constexpr int MaxRange = 128;
+    constexpr int SpawnerESPMaxRange = 128;
 
     // How far around a spawner the farm blocks are looked for.
     constexpr int FarmRadius = 6;
@@ -99,7 +99,7 @@ void SpawnerESP::scan()
                             static_cast<int>(std::floor(playerPos.y)),
                             static_cast<int>(std::floor(playerPos.z)));
 
-    const int radius = std::min(MaxRange, static_cast<int>(mRange.as<int>()));
+    const int radius = std::min(SpawnerESPMaxRange, static_cast<int>(mRange.as<int>()));
 
     // --- Step 1: find the spawners ---
     std::vector<glm::ivec3> spawners;

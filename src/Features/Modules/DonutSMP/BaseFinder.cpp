@@ -62,7 +62,7 @@ namespace
     constexpr int GeodeSmallBlocks = 6;
     constexpr float GeodeMaxContribution = 18.f;
 
-    std::string toLower(std::string value)
+    std::string baseFinderToLower(std::string value)
     {
         std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
             return static_cast<char>(std::tolower(c));
@@ -251,7 +251,7 @@ bool BaseFinder::scanChunk(int chunkX, int chunkZ, ChunkData& outData)
                     const int worldY = subY + static_cast<int>(y);
                     if (worldY < minY || worldY >= maxY) continue;
 
-                    std::string name = toLower(block->mLegacy->mName);
+                    std::string name = baseFinderToLower(block->mLegacy->mName);
                     if (name.empty()) continue;
 
                     // ---- Signal: containers / storage ----

@@ -15,7 +15,7 @@
 
 namespace
 {
-    std::string toLower(std::string value)
+    std::string donutWorldToLower(std::string value)
     {
         std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
             return static_cast<char>(std::tolower(c));
@@ -23,12 +23,12 @@ namespace
         return value;
     }
 
-    bool nameIs(const std::string& name, const char* target)
+    bool donutWorldNameIs(const std::string& name, const char* target)
     {
         return name == target;
     }
 
-    bool nameStartsWith(const std::string& name, const char* prefix)
+    bool donutWorldNameStartsWith(const std::string& name, const char* prefix)
     {
         const size_t len = std::strlen(prefix);
         if (name.size() < len) return false;
@@ -38,43 +38,43 @@ namespace
 
 DonutSMP::StorageKind DonutSMP::classifyStorage(const std::string& name)
 {
-    if (nameIs(name, "trapped_chest")) return StorageKind::TrappedChest;
-    if (nameIs(name, "ender_chest")) return StorageKind::EnderChest;
-    if (nameIs(name, "chest")) return StorageKind::Chest;
-    if (nameIs(name, "barrel")) return StorageKind::Barrel;
-    if (nameStartsWith(name, "shulker_box")) return StorageKind::ShulkerBox;
-    if (nameIs(name, "bookshelf")) return StorageKind::Bookshelf;
-    if (nameIs(name, "hopper")) return StorageKind::Hopper;
-    if (nameIs(name, "dropper")) return StorageKind::Dropper;
-    if (nameIs(name, "dispenser")) return StorageKind::Dispenser;
-    if (nameIs(name, "furnace")) return StorageKind::Furnace;
-    if (nameIs(name, "blast_furnace")) return StorageKind::Furnace;
-    if (nameIs(name, "smoker")) return StorageKind::Furnace;
-    if (nameIs(name, "brewing_stand")) return StorageKind::Other;
-    if (nameIs(name, "crafter")) return StorageKind::Other;
-    if (nameIs(name, "jukebox")) return StorageKind::Other;
-    if (nameIs(name, "lectern")) return StorageKind::Other;
-    if (nameIs(name, "decorated_pot")) return StorageKind::Other;
-    if (nameIs(name, "campfire")) return StorageKind::Other;
-    if (nameIs(name, "beehive")) return StorageKind::Other;
-    if (nameIs(name, "bee_nest")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "trapped_chest")) return StorageKind::TrappedChest;
+    if (donutWorldNameIs(name, "ender_chest")) return StorageKind::EnderChest;
+    if (donutWorldNameIs(name, "chest")) return StorageKind::Chest;
+    if (donutWorldNameIs(name, "barrel")) return StorageKind::Barrel;
+    if (donutWorldNameStartsWith(name, "shulker_box")) return StorageKind::ShulkerBox;
+    if (donutWorldNameIs(name, "bookshelf")) return StorageKind::Bookshelf;
+    if (donutWorldNameIs(name, "hopper")) return StorageKind::Hopper;
+    if (donutWorldNameIs(name, "dropper")) return StorageKind::Dropper;
+    if (donutWorldNameIs(name, "dispenser")) return StorageKind::Dispenser;
+    if (donutWorldNameIs(name, "furnace")) return StorageKind::Furnace;
+    if (donutWorldNameIs(name, "blast_furnace")) return StorageKind::Furnace;
+    if (donutWorldNameIs(name, "smoker")) return StorageKind::Furnace;
+    if (donutWorldNameIs(name, "brewing_stand")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "crafter")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "jukebox")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "lectern")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "decorated_pot")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "campfire")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "beehive")) return StorageKind::Other;
+    if (donutWorldNameIs(name, "bee_nest")) return StorageKind::Other;
     return StorageKind::Other;
 }
 
 DonutSMP::FarmComponent DonutSMP::classifyFarmComponent(const std::string& name)
 {
-    if (nameIs(name, "hopper")) return FarmComponent::Hopper;
-    if (nameIs(name, "chest") || nameIs(name, "trapped_chest") ||
-        nameIs(name, "barrel") || nameStartsWith(name, "shulker_box"))
+    if (donutWorldNameIs(name, "hopper")) return FarmComponent::Hopper;
+    if (donutWorldNameIs(name, "chest") || donutWorldNameIs(name, "trapped_chest") ||
+        donutWorldNameIs(name, "barrel") || donutWorldNameStartsWith(name, "shulker_box"))
         return FarmComponent::Chest;
     if (isWaterName(name)) return FarmComponent::Water;
-    if (nameIs(name, "piston") || nameIs(name, "sticky_piston")) return FarmComponent::Piston;
-    if (nameIs(name, "observer")) return FarmComponent::Observer;
-    if (nameIs(name, "dispenser") || nameIs(name, "dropper")) return FarmComponent::Dispenser;
+    if (donutWorldNameIs(name, "piston") || donutWorldNameIs(name, "sticky_piston")) return FarmComponent::Piston;
+    if (donutWorldNameIs(name, "observer")) return FarmComponent::Observer;
+    if (donutWorldNameIs(name, "dispenser") || donutWorldNameIs(name, "dropper")) return FarmComponent::Dispenser;
     if (isRedstoneName(name)) return FarmComponent::Redstone;
     if (isCropName(name)) return FarmComponent::Crops;
     if (isSpawnerName(name)) return FarmComponent::MobSpawner;
-    if (nameIs(name, "nether_portal") || nameIs(name, "end_portal")) return FarmComponent::NetherPortal;
+    if (donutWorldNameIs(name, "nether_portal") || donutWorldNameIs(name, "end_portal")) return FarmComponent::NetherPortal;
     return FarmComponent::Other;
 }
 
@@ -89,20 +89,20 @@ bool DonutSMP::isCropName(const std::string& name)
     };
     for (const char* crop : crops)
     {
-        if (nameIs(name, crop)) return true;
+        if (donutWorldNameIs(name, crop)) return true;
     }
     // Carrots / potatoes / beetroot have growth stages like "carrots_stage0".
     static const char* staged[] = { "carrots_stage", "potatoes_stage", "beetroot_stage", "cocoa_stage", "nether_wart_stage" };
     for (const char* stage : staged)
     {
-        if (nameStartsWith(name, stage)) return true;
+        if (donutWorldNameStartsWith(name, stage)) return true;
     }
     return false;
 }
 
 bool DonutSMP::isWaterName(const std::string& name)
 {
-    return nameIs(name, "water") || nameIs(name, "flowing_water");
+    return donutWorldNameIs(name, "water") || donutWorldNameIs(name, "flowing_water");
 }
 
 bool DonutSMP::isRedstoneName(const std::string& name)
@@ -114,14 +114,14 @@ bool DonutSMP::isRedstoneName(const std::string& name)
     };
     for (const char* r : redstone)
     {
-        if (nameIs(name, r)) return true;
+        if (donutWorldNameIs(name, r)) return true;
     }
     return false;
 }
 
 bool DonutSMP::isSpawnerName(const std::string& name)
 {
-    return nameIs(name, "mob_spawner") || nameIs(name, "spawner");
+    return donutWorldNameIs(name, "mob_spawner") || donutWorldNameIs(name, "spawner");
 }
 
 std::vector<DonutSMP::FoundBlock> DonutSMP::scanBlocks(BlockSource* blockSource,
@@ -150,7 +150,7 @@ std::vector<DonutSMP::FoundBlock> DonutSMP::scanBlocks(BlockSource* blockSource,
                 const int blockId = block->mLegacy->getBlockId();
                 if (blockId == 0) continue;
 
-                std::string name = toLower(block->mLegacy->mName);
+                std::string name = donutWorldToLower(block->mLegacy->mName);
                 if (name.empty()) continue;
                 if (filter && !filter(name)) continue;
 
@@ -193,7 +193,7 @@ std::vector<DonutSMP::FoundBlock> DonutSMP::scanChunk(BlockSource* blockSource,
                 const int blockId = block->mLegacy->getBlockId();
                 if (blockId == 0) continue;
 
-                std::string name = toLower(block->mLegacy->mName);
+                std::string name = donutWorldToLower(block->mLegacy->mName);
                 if (name.empty()) continue;
                 if (filter && !filter(name)) continue;
 

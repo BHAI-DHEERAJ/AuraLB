@@ -37,6 +37,8 @@
 
 #include <Features/Modules/Module.hpp>
 
+#include "DonutSMPWorld.hpp"
+
 #include <chrono>
 #include <mutex>
 #include <string>
@@ -165,7 +167,7 @@ private:
 
     void scan();
     bool isEnabledFor(const std::string& name) const;
-    int storageKindFor(const std::string& name) const;
+    DonutSMP::StorageKind storageKindFor(const std::string& name) const;
     bool isFarmBlock(const std::string& name) const;
     ImColor colorFor(const Entry& entry) const;
     void renderEntries();

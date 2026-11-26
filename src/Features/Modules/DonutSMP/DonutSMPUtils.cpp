@@ -15,7 +15,7 @@
 
 namespace
 {
-    std::string toLower(std::string value)
+    std::string donutUtilsToLower(std::string value)
     {
         std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
             return static_cast<char>(std::tolower(c));
@@ -23,7 +23,7 @@ namespace
         return value;
     }
 
-    bool containsAny(const std::string& haystack, std::initializer_list<const char*> needles)
+    bool donutUtilsContainsAny(const std::string& haystack, std::initializer_list<const char*> needles)
     {
         for (const char* needle : needles)
         {
@@ -46,12 +46,12 @@ std::string DonutSMP::getBlockNameAt(BlockSource* blockSource, const glm::ivec3&
     if (!blockSource) return "";
     const Block* block = blockSource->getBlock(pos);
     if (!block || !block->mLegacy) return "";
-    return toLower(block->mLegacy->mName);
+    return donutUtilsToLower(block->mLegacy->mName);
 }
 
 bool DonutSMP::isContainerBlockName(const std::string& name)
 {
-    return containsAny(name, {
+    return donutUtilsContainsAny(name, {
         "chest",
         "barrel",
         "shulker_box",
@@ -82,7 +82,7 @@ bool DonutSMP::isAmethystBlockName(const std::string& name)
 
 bool DonutSMP::isManmadeBlockName(const std::string& name)
 {
-    return containsAny(name, {
+    return donutUtilsContainsAny(name, {
         "smooth_stone",
         "quartz_block",
         "polished_",
@@ -139,7 +139,7 @@ bool DonutSMP::isManmadeBlockName(const std::string& name)
 
 bool DonutSMP::isDefensiveBlockName(const std::string& name)
 {
-    return containsAny(name, {
+    return donutUtilsContainsAny(name, {
         "obsidian",
         "bedrock",
         "barrier",
@@ -156,7 +156,7 @@ bool DonutSMP::isDefensiveBlockName(const std::string& name)
 
 bool DonutSMP::isActivityBlockName(const std::string& name)
 {
-    return containsAny(name, {
+    return donutUtilsContainsAny(name, {
         "furnace",
         "brewing_stand",
         "enchanting_table",
