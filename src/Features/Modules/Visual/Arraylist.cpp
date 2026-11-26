@@ -173,7 +173,7 @@ void Arraylist::onRenderEvent(RenderEvent& event)
         ImColor color = entry.color;
         if (entry.hovered)
         {
-            color = ImColor::Lerp(color, ImColor(255, 255, 255, 255), 0.25f);
+            color = color.Lerp(ImColor(255, 255, 255, 255), 0.25f);
         }
 
         const float alpha = entry.anim;

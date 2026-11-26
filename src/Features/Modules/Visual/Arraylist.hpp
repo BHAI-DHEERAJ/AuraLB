@@ -49,8 +49,8 @@ public:
             &mVisibility,
             &mRenderMode,
             &mGlow,
-            &mGlowStrength
-            &mBoldText
+            &mGlowStrength,
+            &mBoldText,
             &mFontSize
         );
 
