@@ -250,7 +250,7 @@ public:
         mValue[3] = a;
     }
 
-    ImColor getAsImColor()
+    ImColor getAsImColor() const
     {
         return { mValue[0], mValue[1], mValue[2], mValue[3] };
     }
