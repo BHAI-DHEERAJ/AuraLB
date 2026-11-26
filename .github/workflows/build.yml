@@ -25,21 +25,21 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.2.2
         with:
           # GenerateBuildInfo.cmake runs `git rev-parse` / `git log` / `git diff`,
           # so the full history has to be available.
           fetch-depth: 0
 
       - name: Set up MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@v1.13.0
         with:
           arch: x64
           # CMAKE_CXX_STANDARD 26 requires a recent MSVC (19.4x+).
           vs-version: "17.14"
 
       - name: Install CMake
-        uses: lukka/get-cmake@v1
+        uses: lukka/get-cmake@v4.5.1
         with:
           cmakeVersion: "3.31.6"
 
@@ -78,7 +78,7 @@ jobs:
           }
 
       - name: Cache CPM dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v4.2.4
         with:
           path: ~/.cache/CPM
           key: ${{ runner.os }}-auralb-cpm-${{ hashFiles('CMakeLists.txt', 'cmake/CPM.cmake') }}
@@ -111,7 +111,7 @@ jobs:
           Write-Host "Built $($item.Name) ($([math]::Round($item.Length / 1MB, 2)) MB)"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: AuraLB-x64-Release
           path: |
