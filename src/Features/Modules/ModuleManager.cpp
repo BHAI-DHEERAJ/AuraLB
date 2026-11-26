@@ -107,6 +107,12 @@
 #include "spdlog/spdlog.h"
 
 #include "Visual/Animations.hpp"
+#include "DonutSMP/BaseFinder.hpp"
+#include "DonutSMP/SoundESP.hpp"
+#include "DonutSMP/StorageDetector.hpp"
+#include "DonutSMP/FarmDetector.hpp"
+#include "DonutSMP/SpawnerESP.hpp"
+
 #include "Visual/Arraylist.hpp"
 #include "Visual/AutoScale.hpp"
 #include "Visual/BlockESP.hpp"
@@ -276,6 +282,13 @@ void ModuleManager::init()
 	mModules.emplace_back(std::make_shared<JumpCircles>());
 	mModules.emplace_back(std::make_shared<Freelook>());
 	mModules.emplace_back(std::make_shared<NoRender>());
+
+	// DonutSMP
+	mModules.emplace_back(std::make_shared<BaseFinder>());
+	mModules.emplace_back(std::make_shared<SoundESP>());
+	mModules.emplace_back(std::make_shared<StorageDetector>());
+	mModules.emplace_back(std::make_shared<FarmDetector>());
+	mModules.emplace_back(std::make_shared<SpawnerESP>());
 
 
 #ifdef __PRIVATE_BUILD__
