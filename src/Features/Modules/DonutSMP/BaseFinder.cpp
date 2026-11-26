@@ -448,8 +448,10 @@ float BaseFinder::computeScore(ChunkData& data)
         {
             float geodeContribution = 0.f;
 
-            const bool small = data.amethystCount < GeodeSmallBlocks;
-            if (!small)
+            // NOTE: "small" is a macro in the Windows SDK (rpcndr.h), so
+            // the variable must not be called that.
+            const bool isSmallGeode = data.amethystCount < GeodeSmallBlocks;
+            if (!isSmallGeode)
             {
                 const float sizeFactor = std::min(1.f, (data.amethystCount - GeodeSmallBlocks) / 18.f);
                 // The level factor grades how "involved" the geode is:
