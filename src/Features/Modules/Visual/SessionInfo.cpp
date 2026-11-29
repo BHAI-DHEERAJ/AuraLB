@@ -48,7 +48,15 @@ void SessionInfo::onHttpResponse(HttpResponseEvent event) {
     auto sender = static_cast<SessionInfo *>(event.mSender);
 
     if (event.mStatusCode == 200) {
-        nlohmann::json json = nlohmann::json::parse(event.mResponse);
+        // The response comes from the network, so it can be malformed. The
+        // parse throws when it is not valid json.
+        nlohmann::json json;
+        try {
+            json = nlohmann::json::parse(event.mResponse);
+        } catch (const std::exception& e) {
+            spdlog::error("Failed to parse the session response: {}", e.what());
+            return;
+        }
 
         int kills = 0, deaths = 0, played = 0;
 

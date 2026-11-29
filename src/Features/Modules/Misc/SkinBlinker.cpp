@@ -82,12 +82,24 @@ std::unique_ptr<SkinCapePair> getRandSkinCapePair()
     std::string skinPath = FileUtils::getAuraLBDir() + "BlinkerSkins\\";
     // capes are suffixed with _cape.png, skins are suffixed with _skin.png
     std::vector<std::string> skinFiles;
-    for (const auto& entry : std::filesystem::directory_iterator(skinPath))
+
+    // The directory iterator throws when the folder does not exist, so it is
+    // guarded here. A folder that is missing just means that there are no
+    // skins to use.
+    try
     {
-        if (entry.path().extension() == ".png" && entry.path().filename().string().find("_skin.png") != std::string::npos)
+        for (const auto& entry : std::filesystem::directory_iterator(skinPath))
         {
-            skinFiles.push_back(entry.path().string());
+            if (entry.path().extension() == ".png" && entry.path().filename().string().find("_skin.png") != std::string::npos)
+            {
+                skinFiles.push_back(entry.path().string());
+            }
         }
+    }
+    catch (const std::exception& e)
+    {
+        spdlog::error("Failed to read the skins folder '{}': {}", skinPath, e.what());
+        return nullptr;
     }
 
     bool slimSkin = false;

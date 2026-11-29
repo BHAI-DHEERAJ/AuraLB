@@ -41,7 +41,15 @@ void StaffAlert::onHttpResponse(HttpResponseEvent event)
 
     if (event.mStatusCode == 200)
     {
-        nlohmann::json json = nlohmann::json::parse(event.mResponse);
+        // The response comes from the network, so it can be malformed. The
+        // parse throws when it is not valid json.
+        nlohmann::json json;
+        try {
+            json = nlohmann::json::parse(event.mResponse);
+        } catch (const std::exception& e) {
+            spdlog::error("Failed to parse the staff alert response: {}", e.what());
+            return;
+        }
         if (json.contains("main"))
         {
             auto main = json["main"];
