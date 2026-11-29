@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,6 +25,25 @@ jobs:
     timeout-minutes: 60
 
     steps:
+      - name: Delete the artifacts of the older runs
+        # The storage quota of the repository is limited and every run
+        # uploads another copy of the dll. The artifacts of the runs that are
+        # older than the last three are removed, so there is always room for
+        # the new one.
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $runs = gh api "repos/${{ github.repository }}/actions/runs?per_page=20" | ConvertFrom-Json
+          $keep = $runs.workflow_runs | Select-Object -First 4
+          $keepIds = $keep | ForEach-Object { $_.id }
+          $artifacts = gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" | ConvertFrom-Json
+          foreach ($artifact in $artifacts.artifacts) {
+            if ($keepIds -notcontains $artifact.workflow_run.id) {
+              Write-Host "Deleting artifact $($artifact.id) ($($artifact.name))"
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$($artifact.id)"
+            }
+          }
+
       - name: Checkout
         uses: actions/checkout@v4.2.2
         with:
