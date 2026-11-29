@@ -147,12 +147,13 @@ jobs:
 
       - name: Upload build log
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4.6.2
         with:
           name: build-log
           path: build-output.log
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
 
       - name: Verify output
         shell: pwsh
@@ -166,6 +167,7 @@ jobs:
           Write-Host "Built $($item.Name) ($([math]::Round($item.Length / 1MB, 2)) MB)"
 
       - name: Upload artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4.6.2
         with:
           name: AuraLB-x64-Release
@@ -173,4 +175,4 @@ jobs:
             out/build/x64-release/AuraLB.dll
             out/build/x64-release/AuraLB.pdb
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 14

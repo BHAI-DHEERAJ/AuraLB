@@ -26,5 +26,8 @@ public:
 
     /* Functions */
     static void init(HMODULE hModule);
+    // The real init, it is called by init() which catches the exceptions that
+    // it can throw.
+    static void initInternal(HMODULE hModule);
     static void shutdownThread();
 };

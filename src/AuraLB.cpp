@@ -100,7 +100,7 @@ void AuraLB::init(HMODULE hModule)
 // The real init. It is called by init(), which catches the exceptions that
 // it can throw, so that a problem during the startup does not crash the
 // whole game.
-static void initInternal(HMODULE hModule)
+void AuraLB::initInternal(HMODULE hModule)
 {
     AuraLB::GameWindow = FindWindowA(NULL, "Minecraft"); 
 
