@@ -28,15 +28,34 @@ std::string FileUtils::getAuraLBDir()
 
 bool FileUtils::fileExists(const std::string& path)
 {
-    return std::filesystem::exists(path);
+    // The filesystem functions throw, so they are guarded here. A path that
+    // cannot be checked is treated as a path that does not exist.
+    try
+    {
+        return std::filesystem::exists(path);
+    }
+    catch (const std::exception& e)
+    {
+        spdlog::error("Failed to check if the path exists: {}", e.what());
+        return false;
+    }
 }
 
 void FileUtils::createDirectory(const std::string& path)
 {
-    if (!std::filesystem::exists(path))
+    // The filesystem functions throw a filesystem_error when they fail, and
+    // an exception that is not caught crashes the client while it is
+    // starting up.
+    try
     {
+        if (std::filesystem::exists(path)) return;
+
         std::filesystem::create_directory(path);
         spdlog::info("Created directory: {}", path);
+    }
+    catch (const std::exception& e)
+    {
+        spdlog::error("Failed to create the directory '{}': {}", path, e.what());
     }
 }
 

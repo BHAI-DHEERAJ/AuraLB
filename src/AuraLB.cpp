@@ -28,6 +28,8 @@
 #include <winrt/Windows.UI.Core.h>
 #include <build_info.h>
 #include <Features/IRC/IrcClient.hpp>
+#include <Utils/SysUtils/ExceptionHandler.hpp>
+#include <Utils/MiscUtils/NotifyUtils.hpp>
 #include <Features/Modules/Misc/IRC.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
 #include <Utils/OAuthUtils.hpp>
@@ -70,8 +72,35 @@ void setTitle(std::string title)
 std::vector<unsigned char> gBpBytes = {0x1c}; // Defines the new offset for mInHandSlot
 DEFINE_PATCH_FUNC(patchInHandSlot, SigManager::ItemInHandRenderer_renderItem_bytepatch2+2, gBpBytes);
 
-// called using winrt::Windows::ApplicationModel::Core::CoreApplication::MainView().CoreWindow().Dispatcher().RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&]()
+// The entry point of the init.
+//
+// This runs on its own thread, so an exception that is not caught here ends
+// up as an unhandled exception that takes the whole game down with it. The
+// exception code 0xE06D7363 is what an unhandled C++ exception looks like.
 void AuraLB::init(HMODULE hModule)
+{
+    try
+    {
+        initInternal(hModule);
+    }
+    catch (const std::exception& e)
+    {
+        spdlog::critical("AuraLB failed to start: {}", e.what());
+        ExceptionHandler::makeCrashLog(std::string("AuraLB failed to start: ") + e.what(), 0xE06D7363);
+        NotifyUtils::notify("AuraLB failed to start, see the log for the reason.", 10.f, Notification::Type::Error);
+    }
+    catch (...)
+    {
+        spdlog::critical("AuraLB failed to start with an unknown error.");
+        ExceptionHandler::makeCrashLog("AuraLB failed to start with an unknown error.", 0xE06D7363);
+        NotifyUtils::notify("AuraLB failed to start, see the log for the reason.", 10.f, Notification::Type::Error);
+    }
+}
+
+// The real init. It is called by init(), which catches the exceptions that
+// it can throw, so that a problem during the startup does not crash the
+// whole game.
+static void initInternal(HMODULE hModule)
 {
     AuraLB::GameWindow = FindWindowA(NULL, "Minecraft"); 
 

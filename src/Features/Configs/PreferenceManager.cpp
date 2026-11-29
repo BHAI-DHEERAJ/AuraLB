@@ -36,11 +36,15 @@ std::shared_ptr<Preferences> PreferenceManager::load()
     }
 
     nlohmann::json j;
-    file >> j;
-    file.close();
 
+    // The parse is inside of the try block, a broken file on disk throws a
+    // parse_error and an exception that is not caught crashes the client
+    // while it is starting up.
     try
     {
+        file >> j;
+        file.close();
+
         prefs->mDefaultConfigName = j["DefaultConfigName"];
         prefs->mFriends = j["Friends"].get<std::vector<std::string>>();
         prefs->mFallbackToD3D11 = j["FallbackToD3D11"];
@@ -48,7 +52,7 @@ std::shared_ptr<Preferences> PreferenceManager::load()
         prefs->mIrcName = j["IrcName"];
         prefs->mStreamerName = j["StreamerName"];
     }
-    catch (std::exception e)
+    catch (const std::exception& e)
     {
         spdlog::error("Error parsing preferences file: {}", e.what());
         save(prefs);

@@ -26,10 +26,22 @@ void ConfigManager::loadConfig(const std::string& name)
 {
     std::ifstream file(getConfigPath() + name + ".json");
     nlohmann::json j;
-    file >> j;
-    file.close();
 
-    gFeatureManager->mModuleManager->deserialize(j);
+    // The parse is inside of the try block, a broken file on disk throws a
+    // parse_error and an exception that is not caught crashes the client.
+    try
+    {
+        file >> j;
+        file.close();
+
+        gFeatureManager->mModuleManager->deserialize(j);
+    }
+    catch (const std::exception& e)
+    {
+        spdlog::error("Error loading the config '{}': {}", name, e.what());
+        NotifyUtils::notify("Failed to load the config " + name + "!", 3.f, Notification::Type::Error);
+        return;
+    }
 
     LastLoadedConfig = name;
 
