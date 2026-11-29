@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 concurrency:
@@ -200,3 +200,36 @@ jobs:
             out/build/x64-release/AuraLB.pdb
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish the release
+        # A release asset does not count against the artifact quota of the
+        # repository, and the link of a release does not expire, so the dll is
+        # published as a release as well.
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = "Continue"
+          $tag = "build-${{ github.run_number }}"
+          $sha = $env:GITHUB_SHA.Substring(0, 7)
+
+          # A release of the run that is already there is replaced, so that
+          # a rerun of the workflow does not fail on the existing tag.
+          gh release view $tag 2>&1 | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release delete $tag --yes --cleanup-tag
+          }
+
+          gh release create $tag `
+            --title "AuraLB $sha" `
+            --notes "Build $sha of the ${{ github.ref_name }} branch." `
+            --target $env:GITHUB_SHA `
+            "out/build/x64-release/AuraLB.dll" `
+            "out/build/x64-release/AuraLB.pdb"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Failed to publish the release."
+          } else {
+            gh release view $tag --json url --jq .url
+          }
