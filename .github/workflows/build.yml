@@ -32,11 +32,15 @@ jobs:
         # the new one.
         continue-on-error: true
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          $runs = gh api "repos/${{ github.repository }}/actions/runs?per_page=20" | ConvertFrom-Json
-          $keep = $runs.workflow_runs | Select-Object -First 4
-          $keepIds = $keep | ForEach-Object { $_.id }
-          $artifacts = gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" | ConvertFrom-Json
+          $ErrorActionPreference = "Continue"
+          $runs = gh api "repos/${{ github.repository }}/actions/runs?per_page=20" 2>&1 | ConvertFrom-Json
+          $keepIds = @($runs.workflow_runs | Select-Object -First 4 | ForEach-Object { $_.id })
+          Write-Host "Keeping the artifacts of the runs: $($keepIds -join ', ')"
+          $artifacts = gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" 2>&1 | ConvertFrom-Json
           foreach ($artifact in $artifacts.artifacts) {
             if ($keepIds -notcontains $artifact.workflow_run.id) {
               Write-Host "Deleting artifact $($artifact.id) ($($artifact.name))"
