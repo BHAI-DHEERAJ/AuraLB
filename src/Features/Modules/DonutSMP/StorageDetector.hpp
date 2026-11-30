@@ -38,6 +38,7 @@
 #include <Features/Modules/Module.hpp>
 
 #include "DonutSMPWorld.hpp"
+#include "DonutSMPUtils.hpp"
 
 #include <chrono>
 #include <mutex>
