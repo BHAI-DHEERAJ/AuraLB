@@ -38,8 +38,9 @@ public:
     NumberSetting mVerticalSpeed = NumberSetting("Vertical Speed", "How fast the camera moves up and down", 1.f, 0.1f, 10.0f, 0.1f);
     BoolSetting mNoClip = BoolSetting("No Clip", "Lets the camera travel through walls and blocks", true);
     BoolSetting mHidePlayer = BoolSetting("Hide Player", "Hides your own player model while the camera is detached", true);
-    BoolSetting mFollowRotation = BoolSetting("Follow Rotation", "The camera keeps looking in the direction the player is looking", true);
+    BoolSetting mFollowRotation = BoolSetting("Follow Rotation", "The camera keeps looking in the direction the player is looking. When this is off the mouse steers the camera on its own, like the spectator camera", false);
     BoolSetting mVerticalLock = BoolSetting("Vertical Lock", "Keeps the camera at a fixed height", false);
+    BoolSetting mFreezePlayerRotation = BoolSetting("Freeze Player Rotation", "Keeps your player from turning while the camera flies, so the server does not see you looking around", true);
     NumberSetting mVerticalLockHeight = NumberSetting("Lock Height", "The height the camera is locked to", 64.f, -64.f, 320.f, 1.f);
 
     SpectatorFreecam() : ModuleBase<SpectatorFreecam>("SpectatorFreecam", "A spectator camera that flies free and moves through walls", ModuleCategory::Player, 0, false) {
@@ -51,7 +52,8 @@ public:
             &mHidePlayer,
             &mFollowRotation,
             &mVerticalLock,
-            &mVerticalLockHeight
+            &mVerticalLockHeight,
+            &mFreezePlayerRotation
         );
 
         mNames = {
@@ -67,6 +69,7 @@ public:
     void onBaseTickEvent(class BaseTickEvent& event);
     void onRenderEvent(class RenderEvent& event);
     void onLookInputEvent(class LookInputEvent& event);
+    void onPacketOutEvent(class PacketOutEvent& event);
 
     std::string getSettingDisplay() override {
         return mMode.mValues[mMode.as<int>()];
@@ -88,13 +91,16 @@ private:
     glm::vec2 mPlayerRot = glm::vec2(0, 0);
     glm::vec2 mOriginalRotRads = glm::vec2(0, 0);
 
+    // The head rotation of the player, kept still while the camera flies so
+    // that the server does not see the player looking around.
+    float mFrozenHeadYaw = 0.f;
+
     // The free camera component that the module drives.
     CameraComponent* mFreeCamera = nullptr;
 
-    // The entity id of the camera that is currently being driven. The camera
-    // components live in an entity registry, the free camera has its own id.
-    EntityId mCameraId = 0;
-    bool mHasCameraId = false;
+    // Whether the free camera has been found yet. The camera components live
+    // in an entity registry, the free camera is one of them.
+    bool mHasFreeCamera = false;
 
     // Whether the camera avoidance component was removed by this module, so
     // that it can be restored when the module is disabled.
@@ -103,10 +109,6 @@ private:
     // Set while the module is disabled, so the look input can restore the
     // original rotation.
     bool mResetRot = false;
-
-    // The rotation that the game itself produced this frame, used when the
-    // follow rotation setting is on.
-    glm::vec2 mGameRot = glm::vec2(0, 0);
 
     // Finds the free camera component and its entity id.
     bool findFreeCamera();

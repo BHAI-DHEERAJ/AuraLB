@@ -30,6 +30,7 @@
 #include <Features/Events/BaseTickEvent.hpp>
 #include <Features/Events/RenderEvent.hpp>
 #include <Features/Events/LookInputEvent.hpp>
+#include <Features/Events/PacketOutEvent.hpp>
 
 #include <SDK/Minecraft/ClientInstance.hpp>
 #include <SDK/Minecraft/Options.hpp>
@@ -44,6 +45,9 @@
 #include <Utils/Keyboard.hpp>
 #include <Utils/MiscUtils/MathUtils.hpp>
 
+#include <algorithm>
+#include <cmath>
+
 void SpectatorFreecam::onEnable()
 {
     auto player = ClientInstance::get()->getLocalPlayer();
@@ -56,6 +60,7 @@ void SpectatorFreecam::onEnable()
     gFeatureManager->mDispatcher->listen<BaseTickEvent, &SpectatorFreecam::onBaseTickEvent>(this);
     gFeatureManager->mDispatcher->listen<RenderEvent, &SpectatorFreecam::onRenderEvent>(this);
     gFeatureManager->mDispatcher->listen<LookInputEvent, &SpectatorFreecam::onLookInputEvent>(this);
+    gFeatureManager->mDispatcher->listen<PacketOutEvent, &SpectatorFreecam::onPacketOutEvent>(this);
 
     // Start the camera where the player is.
     const glm::vec3* pos = player->getPos();
@@ -70,11 +75,18 @@ void SpectatorFreecam::onEnable()
     if (directLook)
     {
         mOriginalRotRads = directLook->mRotRads;
-        mGameRot = mOriginalRotRads;
         mCameraRot = mOriginalRotRads;
     }
 
     mResetRot = false;
+
+    // Remember the head rotation, so that it can be kept still while the
+    // camera flies.
+    auto* headRot = player->getActorHeadRotationComponent();
+    if (headRot)
+    {
+        mFrozenHeadYaw = headRot->mHeadRot;
+    }
 
     // The camera avoidance component is what keeps the camera from ending up
     // inside a wall. Removing it is what allows the camera to travel through
@@ -115,6 +127,7 @@ void SpectatorFreecam::onDisable()
     gFeatureManager->mDispatcher->deafen<BaseTickEvent, &SpectatorFreecam::onBaseTickEvent>(this);
     gFeatureManager->mDispatcher->deafen<RenderEvent, &SpectatorFreecam::onRenderEvent>(this);
     gFeatureManager->mDispatcher->deafen<LookInputEvent, &SpectatorFreecam::onLookInputEvent>(this);
+    gFeatureManager->mDispatcher->deafen<PacketOutEvent, &SpectatorFreecam::onPacketOutEvent>(this);
 
     auto player = ClientInstance::get()->getLocalPlayer();
     if (!player) return;
@@ -129,7 +142,7 @@ void SpectatorFreecam::onDisable()
     mResetRot = true;
 
     mFreeCamera = nullptr;
-    mHasCameraId = false;
+    mHasFreeCamera = false;
 }
 
 void SpectatorFreecam::restoreAvoidance()
@@ -167,9 +180,9 @@ bool SpectatorFreecam::findFreeCamera()
     {
         if (cameraComponent.getMode() == CameraMode::Free)
         {
+            (void)id;
             mFreeCamera = &cameraComponent;
-            mCameraId = id;
-            mHasCameraId = true;
+            mHasFreeCamera = true;
             return true;
         }
     }
@@ -186,7 +199,7 @@ void SpectatorFreecam::onBaseTickEvent(BaseTickEvent& event)
         return;
     }
 
-    if (!mHasCameraId)
+    if (!mHasFreeCamera)
     {
         if (!findFreeCamera())
         {
@@ -215,14 +228,6 @@ void SpectatorFreecam::updateMovement(float deltaTime)
     if (!player) return;
 
     mPrevCameraPos = mCameraPos;
-
-    // The camera looks where the player looks, unless the user turned that
-    // off. The game's own look input already produced the rotation for this
-    // frame, so it is used directly instead of being recomputed.
-    if (mFollowRotation.mValue)
-    {
-        mCameraRot = mGameRot;
-    }
 
     glm::vec3 motion = glm::vec3(0, 0, 0);
 
@@ -280,23 +285,21 @@ void SpectatorFreecam::applyCamera()
     mFreeCamera->mOrigin = mCameraPos;
 
     // The rotation is written into the camera direct look component, which is
-    // the component that holds the rotation for the free camera as well.
-    auto* directLook = player->getCameraDirectLookComponent();
-    if (directLook)
+    // the component that holds the rotation for the free camera as well. When
+    // the camera follows the player the game has already written the right
+    // value there, so it is left alone.
+    if (!mFollowRotation.mValue)
     {
-        directLook->mRotRads = mCameraRot;
+        auto* directLook = player->getCameraDirectLookComponent();
+        if (directLook)
+        {
+            directLook->mRotRads = mCameraRot;
+        }
     }
 }
 
 void SpectatorFreecam::onLookInputEvent(LookInputEvent& event)
 {
-    // Remember the rotation the game produced so that the camera can follow
-    // the player with it.
-    if (event.mCameraDirectLookComponent)
-    {
-        mGameRot = event.mCameraDirectLookComponent->mRotRads;
-    }
-
     if (mResetRot)
     {
         // The module was disabled, put the original rotation back.
@@ -323,6 +326,26 @@ void SpectatorFreecam::onLookInputEvent(LookInputEvent& event)
         mFreeCamera = event.mFreeCamera;
     }
 
+    // The camera has its own rotation, the same way the spectator camera
+    // does. The look delta that the game produced this frame is applied to
+    // it, so the mouse steers the camera and not the player.
+    if (event.mCameraDirectLookComponent)
+    {
+        if (mFollowRotation.mValue)
+        {
+            // The camera keeps looking in the same direction as the player.
+            mCameraRot = event.mCameraDirectLookComponent->mRotRads;
+        }
+        else
+        {
+            mCameraRot.x -= event.mVec2.x;
+            mCameraRot.y -= event.mVec2.y;
+
+            // The pitch is clamped, so the camera cannot flip over.
+            mCameraRot.y = std::clamp(mCameraRot.y, -1.5533f, 1.5533f);
+        }
+    }
+
     // Apply the camera position right away, so that the camera does not lag
     // one frame behind the movement.
     applyCamera();
@@ -339,5 +362,26 @@ void SpectatorFreecam::onRenderEvent(RenderEvent& event)
     if (mHidePlayer.mValue)
     {
         player->setFlag<CameraRenderPlayerModelComponent>(false);
+    }
+}
+
+void SpectatorFreecam::onPacketOutEvent(PacketOutEvent& event)
+{
+    if (mMode.mValue != Mode::Spectator) return;
+    if (!mFreezePlayerRotation.mValue) return;
+
+    // The player must not turn while the camera flies. The head rotation in
+    // the movement packets is put back to what it was when the module was
+    // enabled, so that the server sees the player standing still and looking
+    // the same way, exactly like the vanilla spectator camera.
+    if (event.mPacket->getId() == PacketID::PlayerAuthInput)
+    {
+        auto* paip = event.getPacket<PlayerAuthInputPacket>();
+        paip->mYHeadRot = mFrozenHeadYaw;
+    }
+    else if (event.mPacket->getId() == PacketID::MovePlayer)
+    {
+        auto* mpp = event.getPacket<MovePlayerPacket>();
+        mpp->mYHeadRot = mFrozenHeadYaw;
     }
 }
