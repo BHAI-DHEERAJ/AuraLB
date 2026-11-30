@@ -63,8 +63,130 @@ bool DonutSMP::isContainerBlockName(const std::string& name)
         "dispenser",
         "brewing_stand",
         "beacon",
-        "crafter"
+        "crafter",
+        "bookshelf",
+        "ender_chest",
+        "trapped_chest"
     });
+}
+
+DonutSMP::BlockCategory DonutSMP::classifyBlockName(const std::string& name)
+{
+    if (name.empty()) return BlockCategory::None;
+
+    // The order matters. A block is only ever put in the first category that
+    // matches it, so the specific ones are checked before the broad ones.
+
+    // --- Spawners ----------------------------------------------------------
+    if (donutUtilsContainsAny(name, {
+        "spawner",
+        "spawn_egg"
+    }))
+    {
+        return BlockCategory::Spawner;
+    }
+
+    // --- Storage -----------------------------------------------------------
+    // Every kind of container that a player can put items into.
+    if (donutUtilsContainsAny(name, {
+        "chest",
+        "barrel",
+        "shulker_box",
+        "ender_chest",
+        "trapped_chest",
+        "bookshelf",
+        "bundle"
+    }))
+    {
+        return BlockCategory::Storage;
+    }
+
+    // --- Utility -----------------------------------------------------------
+    // The blocks a player uses rather than stores things in.
+    if (donutUtilsContainsAny(name, {
+        "enchanting_table",
+        "anvil",
+        "cauldron",
+        "lectern",
+        "jukebox",
+        "campfire",
+        "bell",
+        "candle",
+        "crafting_table",
+        "fletching_table",
+        "cartography_table",
+        "loom",
+        "grindstone",
+        "smithing_table"
+    }))
+    {
+        return BlockCategory::Utility;
+    }
+
+    // --- Machines ----------------------------------------------------------
+    // Blocks that process items or power something.
+    if (donutUtilsContainsAny(name, {
+        "furnace",
+        "blast_furnace",
+        "smoker",
+        "brewing_stand",
+        "crafter",
+        "beacon",
+        "conduit",
+        "respawn_anchor",
+        "target",
+        "stonecutter",
+        "composter"
+    }))
+    {
+        return BlockCategory::Machine;
+    }
+
+    // --- Redstone ----------------------------------------------------------
+    // The moving parts of a redstone contraption. Hoppers, dispensers and
+    // droppers are put here rather than under storage, because they are what
+    // a farm is built out of.
+    if (donutUtilsContainsAny(name, {
+        "piston",
+        "observer",
+        "repeater",
+        "comparator",
+        "redstone",
+        "lever",
+        "tripwire",
+        "tnt",
+        "note_block",
+        "dispenser",
+        "dropper",
+        "hopper"
+    }))
+    {
+        return BlockCategory::Redstone;
+    }
+
+    // --- Farm mechanisms ---------------------------------------------------
+    // The blocks that make a farm work: they move items or grow them.
+    if (donutUtilsContainsAny(name, {
+        "farmland",
+        "hay_block",
+        "beehive",
+        "bee_nest",
+        "water",
+        "lily_pad",
+        "sugar_cane",
+        "wheat",
+        "carrot",
+        "potato",
+        "beetroot",
+        "melon",
+        "pumpkin",
+        "bamboo"
+    }))
+    {
+        return BlockCategory::Farm;
+    }
+
+    return BlockCategory::Other;
 }
 
 bool DonutSMP::isOreBlockName(const std::string& name)

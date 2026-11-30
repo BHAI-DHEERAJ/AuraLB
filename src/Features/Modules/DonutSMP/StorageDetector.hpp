@@ -62,12 +62,18 @@ public:
             &mDetectFurnaces,
             &mDetectOtherContainers,
             &mDetectFarmBlocks,
+            &mDetectMachines,
+            &mDetectUtility,
+            &mDetectRedstone,
+            &mDetectSpawners,
             &mRange,
             &mScanInterval,
             &mMaxBlocksPerTick,
             &mRenderBoxes,
             &mRenderFilled,
             &mShowName,
+            &mMaxLabels,
+            &mMergeNearby,
             &mShowCoordinates,
             &mShowDistance,
             &mOutlineThickness,
@@ -83,7 +89,11 @@ public:
             &mColorDropper,
             &mColorFurnace,
             &mColorOther,
-            &mColorFarm
+            &mColorFarm,
+            &mColorMachine,
+            &mColorUtility,
+            &mColorRedstone,
+            &mColorSpawner
         );
 
         mNames = {
@@ -117,6 +127,10 @@ private:
     BoolSetting mDetectFurnaces = BoolSetting("Furnaces", "Detects furnaces, blast furnaces and smokers", true);
     BoolSetting mDetectOtherContainers = BoolSetting("Other Containers", "Detects brewing stands, crafters, jukeboxes, lecterns, pots, campfires and beehives", true);
     BoolSetting mDetectFarmBlocks = BoolSetting("Farm Blocks", "Detects farm mechanism blocks such as pistons, observers and redstone parts", true);
+    BoolSetting mDetectMachines = BoolSetting("Machines", "Detects furnaces, brewing stands, crafters, beacons and other machines", true);
+    BoolSetting mDetectUtility = BoolSetting("Utility Blocks", "Detects enchanting tables, anvils, cauldrons, lecterns and other utility blocks", true);
+    BoolSetting mDetectRedstone = BoolSetting("Redstone", "Detects pistons, observers, repeaters and other redstone parts", true);
+    BoolSetting mDetectSpawners = BoolSetting("Spawners", "Detects mob spawners", true);
 
     // ---------------- Range / scanning ----------------
     NumberSetting mRange = NumberSetting("Range", "How far around the player blocks are detected", 24.f, 4.f, 64.f, 1.f);
@@ -132,6 +146,18 @@ private:
     NumberSetting mOutlineThickness = NumberSetting("Outline Thickness", "Line width of the outline", 1.5f, 0.5f, 6.f, 0.1f);
     NumberSetting mOpacity = NumberSetting("Opacity", "Opacity of the outline", 0.9f, 0.f, 1.f, 0.01f);
 
+    // ---------------- Subtlety ----------------------------------------------
+    // A lot of blocks at once makes the overlay very obvious to other
+    // players, because it covers a big part of the screen. These settings
+    // keep it readable for you without being a wall of boxes.
+
+    NumberSetting mMaxLabels = NumberSetting("Max Labels", "How many blocks may show a text label at once. 0 means no limit", 12.f, 0.f, 200.f, 1.f);
+    NumberSetting mMergeNearby = NumberSetting("Merge Nearby", "Blocks closer together than this many blocks are drawn as one box. 0 turns merging off", 2.f, 0.f, 16.f, 0.5f);
+    BoolSetting mHideFarLabels = BoolSetting("Hide Far Labels", "Only shows a label when the block is close by", true);
+    NumberSetting mLabelDistance = NumberSetting("Label Distance", "How far away a block may be before its label is hidden", 16.f, 1.f, 64.f, 1.f);
+    BoolSetting mSortByDistance = BoolSetting("Sort By Distance", "Labels the closest blocks first, so the ones that matter stay visible", true);
+    BoolSetting mOnlyShowLabels = BoolSetting("Only Highlighted", "Only draws the blocks that are highlighted, instead of every detected block", false);
+
     // ---------------- Colours ----------------
     ColorSetting mColorChest = ColorSetting("Chest Colour", "Colour used for chests", 0.95f, 0.75f, 0.2f, 1.f);
     ColorSetting mColorTrappedChest = ColorSetting("Trapped Chest Colour", "Colour used for trapped chests", 1.f, 0.45f, 0.2f, 1.f);
@@ -145,6 +171,10 @@ private:
     ColorSetting mColorFurnace = ColorSetting("Furnace Colour", "Colour used for furnaces", 0.7f, 0.7f, 0.7f, 1.f);
     ColorSetting mColorOther = ColorSetting("Other Colour", "Colour used for other containers", 0.65f, 0.65f, 0.7f, 1.f);
     ColorSetting mColorFarm = ColorSetting("Farm Block Colour", "Colour used for farm mechanism blocks", 0.55f, 0.9f, 0.95f, 1.f);
+    ColorSetting mColorMachine = ColorSetting("Machine Colour", "Colour used for furnaces, brewing stands and other machines", 0.75f, 0.6f, 0.9f, 1.f);
+    ColorSetting mColorUtility = ColorSetting("Utility Colour", "Colour used for enchanting tables, anvils and other utility blocks", 0.95f, 0.85f, 0.55f, 1.f);
+    ColorSetting mColorRedstone = ColorSetting("Redstone Colour", "Colour used for pistons, observers and other redstone parts", 0.95f, 0.4f, 0.4f, 1.f);
+    ColorSetting mColorSpawner = ColorSetting("Spawner Colour", "Colour used for mob spawners", 0.5f, 0.4f, 0.85f, 1.f);
 
     // ---------------- Runtime ----------------
     struct Entry
@@ -152,6 +182,7 @@ private:
         glm::ivec3 pos = glm::ivec3(0, 0, 0);
         std::string name;
         int storageKind = 0;   // StorageKind
+        int category = 0;      // DonutSMP::BlockCategory
         bool isFarmBlock = false;
         float distance = 0.f;
     };
@@ -171,4 +202,18 @@ private:
     bool isFarmBlock(const std::string& name) const;
     ImColor colorFor(const Entry& entry) const;
     void renderEntries();
+
+    // Returns true when the block is in a category that is switched on.
+    bool isCategoryEnabled(DonutSMP::BlockCategory category, const std::string& name) const;
+
+    // Groups the blocks that sit close together into a single box, so that a
+    // row of chests does not turn into a wall of separate outlines.
+    struct MergeGroup
+    {
+        glm::ivec3 min = glm::ivec3(0, 0, 0);
+        glm::ivec3 max = glm::ivec3(0, 0, 0);
+        int count = 0;
+        ImColor color;
+    };
+    std::vector<MergeGroup> buildMergeGroups(const std::vector<Entry>& entries) const;
 };

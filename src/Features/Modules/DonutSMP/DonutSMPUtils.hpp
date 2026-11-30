@@ -34,6 +34,20 @@ namespace DonutSMP
     // --- Block classification -------------------------------------------------
     // All of these take the (lower cased) block name.
 
+    // The category a block belongs to. This is what decides which colour a
+    // block is drawn in and which group it is counted under.
+    enum class BlockCategory
+    {
+        None,
+        Storage,     // chests, barrels, shulkers, chests of every kind
+        Machine,     // furnaces, brewing stands, crafters, dispensers
+        Utility,     // enchanting tables, anvils, cauldrons, lecterns
+        Redstone,    // pistons, observers, repeaters, comparators
+        Spawner,     // mob spawners and spawn eggs
+        Farm,        // the mechanism blocks of a farm
+        Other        // anything else that was detected
+    };
+
     // Containers / storage: chest, trapped_chest, ender_chest, barrel,
     // shulker_box, ...
     bool isContainerBlockName(const std::string& name);
@@ -58,6 +72,11 @@ namespace DonutSMP
     // True for blocks that hold player activity (furnace, brewing_stand,
     // enchanting_table, anvil, cauldron, lectern, jukebox, ...).
     bool isActivityBlockName(const std::string& name);
+
+    // Classifies a lower cased block name into the category it belongs to.
+    // This is the single place that decides what a block is, so that every
+    // DonutSMP module agrees on it.
+    BlockCategory classifyBlockName(const std::string& name);
 
     // A human readable name for a block, used by the hover panels.
     std::string prettifyBlockName(const std::string& name);

@@ -37,6 +37,9 @@ const std::vector<std::string>& HiddenModules::getNameList()
         "Extinguisher",
         "NoRotate",
         "FastEat",
+        // Superseded by SpectatorFreecam, which is a real spectator
+        // camera that the server cannot see.
+        "Freecam",
 
         // Misc
         "ToggleSounds",

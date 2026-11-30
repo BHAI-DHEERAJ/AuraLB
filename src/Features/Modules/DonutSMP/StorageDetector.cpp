@@ -141,13 +141,18 @@ void StorageDetector::scan()
                 if (name.empty()) continue;
 
                 const bool farm = isFarmBlock(name);
+                // The category decides which colour the block gets and which
+                // group it is counted under.
+                const auto category = DonutSMP::classifyBlockName(name);
+
                 // A farm block is only shown when the farm filter is on, a
-                // storage block only when its own filter is on.
+                // storage block only when its own filter is on. The newer
+                // categories have a filter of their own.
                 if (farm)
                 {
                     if (!mDetectFarmBlocks) continue;
                 }
-                else if (!isEnabledFor(name))
+                else if (!isCategoryEnabled(category, name))
                 {
                     continue;
                 }
@@ -156,6 +161,7 @@ void StorageDetector::scan()
                 entry.pos = pos;
                 entry.name = std::move(name);
                 entry.storageKind = farm ? 0 : static_cast<int>(storageKindFor(entry.name));
+                entry.category = static_cast<int>(category);
                 entry.isFarmBlock = farm;
                 entry.distance = glm::distance(glm::vec3(pos), playerPos);
                 found.push_back(std::move(entry));
@@ -183,9 +189,48 @@ void StorageDetector::scan()
     }
 }
 
+bool StorageDetector::isCategoryEnabled(DonutSMP::BlockCategory category, const std::string& name) const
+{
+    switch (category)
+    {
+    case DonutSMP::BlockCategory::Storage:
+        // The storage category is split up further, so the per type filters
+        // are checked in isEnabledFor instead.
+        return isEnabledFor(name);
+    case DonutSMP::BlockCategory::Machine: return mDetectMachines.mValue;
+    case DonutSMP::BlockCategory::Utility: return mDetectUtility.mValue;
+    case DonutSMP::BlockCategory::Redstone: return mDetectRedstone.mValue;
+    case DonutSMP::BlockCategory::Spawner: return mDetectSpawners.mValue;
+    case DonutSMP::BlockCategory::Farm: return mDetectFarmBlocks.mValue;
+    case DonutSMP::BlockCategory::Other: return mDetectOtherContainers.mValue;
+    case DonutSMP::BlockCategory::None:
+    default: return false;
+    }
+}
+
 bool StorageDetector::isEnabledFor(const std::string& name) const
 {
     using SK = DonutSMP::StorageKind;
+
+    // The category is checked first. A block that belongs to one of the
+    // newer categories (machine, utility, redstone, spawner) is decided by
+    // that category and not by the old storage kinds.
+    const auto category = DonutSMP::classifyBlockName(name);
+    switch (category)
+    {
+    case DonutSMP::BlockCategory::Machine:
+    case DonutSMP::BlockCategory::Utility:
+    case DonutSMP::BlockCategory::Redstone:
+    case DonutSMP::BlockCategory::Spawner:
+    case DonutSMP::BlockCategory::Farm:
+        return isCategoryEnabled(category, name);
+    case DonutSMP::BlockCategory::Storage:
+    case DonutSMP::BlockCategory::Other:
+    case DonutSMP::BlockCategory::None:
+    default:
+        break;
+    }
+
     switch (storageKindFor(name))
     {
     case SK::Chest: return mDetectChests.mValue;
@@ -224,6 +269,18 @@ ImColor StorageDetector::colorFor(const Entry& entry) const
 {
     if (entry.isFarmBlock) return mColorFarm.getAsImColor();
 
+    // The newer categories have their own colour.
+    switch (static_cast<DonutSMP::BlockCategory>(entry.category))
+    {
+    case DonutSMP::BlockCategory::Machine: return mColorMachine.getAsImColor();
+    case DonutSMP::BlockCategory::Utility: return mColorUtility.getAsImColor();
+    case DonutSMP::BlockCategory::Redstone: return mColorRedstone.getAsImColor();
+    case DonutSMP::BlockCategory::Spawner: return mColorSpawner.getAsImColor();
+    case DonutSMP::BlockCategory::Farm: return mColorFarm.getAsImColor();
+    default:
+        break;
+    }
+
     using SK = DonutSMP::StorageKind;
     switch (static_cast<SK>(entry.storageKind))
     {
@@ -256,6 +313,67 @@ void StorageDetector::onRenderEvent(RenderEvent& event)
     renderEntries();
 }
 
+std::vector<StorageDetector::MergeGroup> StorageDetector::buildMergeGroups(const std::vector<Entry>& entries) const
+{
+    std::vector<MergeGroup> groups;
+
+    const float mergeDistance = mMergeNearby.as<float>();
+    if (mergeDistance <= 0.f)
+    {
+        // Merging is off, every block gets its own box.
+        for (const auto& entry : entries)
+        {
+            MergeGroup group;
+            group.min = entry.pos;
+            group.max = entry.pos;
+            group.count = 1;
+            group.color = colorFor(entry);
+            groups.push_back(group);
+        }
+        return groups;
+    }
+
+    // Blocks that are close to each other are put into the same group, so a
+    // row of chests becomes a single long box instead of a row of boxes.
+    // The groups are built in the order the entries come in, so the result
+    // is stable between frames.
+    for (const auto& entry : entries)
+    {
+        bool merged = false;
+        for (auto& group : groups)
+        {
+            // The group grows by one block in every direction, so a block
+            // that touches the group is part of it.
+            const glm::ivec3 pad(1);
+            const glm::ivec3 groupMax = group.max + pad;
+
+            const bool closeX = entry.pos.x >= group.min.x - mergeDistance && entry.pos.x <= groupMax.x + mergeDistance;
+            const bool closeY = entry.pos.y >= group.min.y - mergeDistance && entry.pos.y <= groupMax.y + mergeDistance;
+            const bool closeZ = entry.pos.z >= group.min.z - mergeDistance && entry.pos.z <= groupMax.z + mergeDistance;
+
+            if (!closeX || !closeY || !closeZ) continue;
+
+            group.min = glm::min(group.min, entry.pos);
+            group.max = glm::max(group.max, entry.pos);
+            group.count++;
+            merged = true;
+            break;
+        }
+
+        if (!merged)
+        {
+            MergeGroup group;
+            group.min = entry.pos;
+            group.max = entry.pos;
+            group.count = 1;
+            group.color = colorFor(entry);
+            groups.push_back(group);
+        }
+    }
+
+    return groups;
+}
+
 void StorageDetector::renderEntries()
 {
     ImDrawList* drawList = ImGui::GetBackgroundDrawList();
@@ -269,9 +387,61 @@ void StorageDetector::renderEntries()
         snapshot = mEntries;
     }
 
+    if (snapshot.empty()) return;
+
+    // The blocks that are closest are the ones that matter, so they are put
+    // first. That way a limit on the number of labels keeps the useful ones
+    // instead of an arbitrary set.
+    if (mSortByDistance.mValue)
+    {
+        std::stable_sort(snapshot.begin(), snapshot.end(),
+                         [](const Entry& a, const Entry& b) { return a.distance < b.distance; });
+    }
+
+    // --- The boxes ---------------------------------------------------------
+    if (mRenderBoxes || mRenderFilled)
+    {
+        const auto groups = buildMergeGroups(snapshot);
+        for (const auto& group : groups)
+        {
+            const glm::vec3 minPos(group.min.x, group.min.y, group.min.z);
+            const glm::vec3 maxPos(group.max.x + 1.f, group.max.y + 1.f, group.max.z + 1.f);
+
+            ImVec2 screenMin;
+            ImVec2 screenMax;
+            if (!RenderUtils::worldToScreen(minPos, screenMin)) continue;
+            if (!RenderUtils::worldToScreen(maxPos, screenMax)) continue;
+
+            ImColor color = group.color;
+            color.Value.w = opacity;
+
+            if (mRenderFilled)
+            {
+                drawList->AddRectFilled(screenMin, screenMax, color);
+            }
+
+            if (mRenderBoxes)
+            {
+                drawList->AddRect(screenMin, screenMax, color, 0.f, 0, thickness);
+            }
+        }
+    }
+
+    if (!mShowName) return;
+
+    // --- The labels --------------------------------------------------------
+    // A label for every single block turns the screen into a wall of text,
+    // which is both hard to read and very obvious to other players. Only a
+    // limited number of the closest blocks get a label.
+    const int maxLabels = static_cast<int>(mMaxLabels.as<int>());
+    const float labelDistance = mLabelDistance.as<float>();
+
+    int labelsDrawn = 0;
     for (const auto& entry : snapshot)
     {
-        // The block occupies the whole cube at that position.
+        if (maxLabels > 0 && labelsDrawn >= maxLabels) break;
+        if (mHideFarLabels && entry.distance > labelDistance) continue;
+
         const glm::vec3 minPos(entry.pos.x, entry.pos.y, entry.pos.z);
         const glm::vec3 maxPos(entry.pos.x + 1.f, entry.pos.y + 1.f, entry.pos.z + 1.f);
 
@@ -282,18 +452,6 @@ void StorageDetector::renderEntries()
 
         ImColor color = colorFor(entry);
         color.Value.w = opacity;
-
-        if (mRenderFilled)
-        {
-            drawList->AddRectFilled(screenMin, screenMax, color);
-        }
-
-        if (mRenderBoxes)
-        {
-            drawList->AddRect(screenMin, screenMax, color, 0.f, 0, thickness);
-        }
-
-        if (!mShowName) continue;
 
         // Build the label.
         std::string label;
@@ -306,13 +464,15 @@ void StorageDetector::renderEntries()
             label = DonutSMP::storageKindName(static_cast<DonutSMP::StorageKind>(entry.storageKind));
         }
 
+        // The name and the distance are on one line, the coordinates only
+        // when they are asked for. A three line label is a lot of screen.
+        if (mShowDistance)
+        {
+            label += " " + std::to_string(static_cast<int>(entry.distance)) + "m";
+        }
         if (mShowCoordinates)
         {
             label += "\n" + std::to_string(entry.pos.x) + ", " + std::to_string(entry.pos.y) + ", " + std::to_string(entry.pos.z);
-        }
-        if (mShowDistance)
-        {
-            label += "\n" + std::to_string(static_cast<int>(entry.distance)) + "m";
         }
 
         // Draw the label centred above the block.
@@ -331,5 +491,7 @@ void StorageDetector::renderEntries()
             IM_COL32(0, 0, 0, 110), 3.f);
         drawList->AddText(font, 20.f, textPos, color, label.c_str());
         ImGui::PopFont();
+
+        labelsDrawn++;
     }
 }

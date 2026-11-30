@@ -90,6 +90,7 @@
 #include "Player/Extinguisher.hpp"
 #include "Player/FastMine.hpp"
 #include "Player/Freecam.hpp"
+#include "Player/SpectatorFreecam.hpp"
 #include "Player/InvManager.hpp"
 #include "Player/MidclickAction.hpp"
 #include "Player/NoFall.hpp"
@@ -208,6 +209,7 @@ void ModuleManager::init()
 	mModules.emplace_back(std::make_shared<MidclickAction>());
 	mModules.emplace_back(std::make_shared<Derp>());
 	mModules.emplace_back(std::make_shared<Freecam>());
+	mModules.emplace_back(std::make_shared<SpectatorFreecam>());
 	mModules.emplace_back(std::make_shared<NoFall>());
 	mModules.emplace_back(std::make_shared<Teams>());
 	mModules.emplace_back(std::make_shared<AntiVoid>());
