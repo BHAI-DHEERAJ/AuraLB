@@ -274,7 +274,17 @@ void SpawnerESP::renderEntries()
     bool hoveredSpawner = false;
     Entry hoveredEntry;
 
-    for (const auto& entry : snapshot)
+    // The closest spawners are labelled first, so that the limit keeps the
+    // ones that matter.
+    std::vector<Entry> sorted = snapshot;
+    std::stable_sort(sorted.begin(), sorted.end(),
+                     [](const Entry& a, const Entry& b) { return a.distance < b.distance; });
+
+    const int maxLabels = static_cast<int>(mMaxLabels.as<int>());
+    const float labelDistance = mLabelDistance.as<float>();
+    int labelsDrawn = 0;
+
+    for (const auto& entry : sorted)
     {
         const glm::vec3 minPos(entry.pos.x, entry.pos.y, entry.pos.z);
         const glm::vec3 maxPos(entry.pos.x + 1.f, entry.pos.y + 1.f, entry.pos.z + 1.f);
@@ -308,14 +318,18 @@ void SpawnerESP::renderEntries()
         // far too noisy.
         if (entry.kind != EntryKind::Spawner) continue;
 
+        // Only a limited number of labels, and only for the close ones.
+        if (maxLabels > 0 && labelsDrawn >= maxLabels) continue;
+        if (mHideFarLabels.mValue && entry.distance > labelDistance) continue;
+
         std::string label = "Mob Spawner";
+        if (mShowDistance)
+        {
+            label += " " + std::to_string(static_cast<int>(entry.distance)) + "m";
+        }
         if (mShowCoordinates)
         {
             label += "\n" + std::to_string(entry.pos.x) + ", " + std::to_string(entry.pos.y) + ", " + std::to_string(entry.pos.z);
-        }
-        if (mShowDistance)
-        {
-            label += "\n" + std::to_string(static_cast<int>(entry.distance)) + "m";
         }
 
         FontHelper::pushPrefFont(true, false, true);
@@ -331,6 +345,8 @@ void SpawnerESP::renderEntries()
             IM_COL32(0, 0, 0, 110), 3.f);
         drawList->AddText(font, 20.f, textPos, color, label.c_str());
         ImGui::PopFont();
+
+        labelsDrawn++;
 
         // Check whether the mouse is over this spawner.
         if (mouse.x >= screenMin.x && mouse.x <= screenMax.x &&

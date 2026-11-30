@@ -255,7 +255,32 @@ bool DonutSMP::isManmadeBlockName(const std::string& name)
         "bookshelf",
         "candle",
         "flower_pot",
-        "beacon"
+        "beacon",
+        "brewing_stand",
+        "crafter",
+        "enchanting_table",
+        "respawn_anchor",
+        "conduit",
+        "target",
+        "tripwire",
+        "tnt",
+        "note_block",
+        "smithing_table",
+        "cartography_table",
+        "fletching_table",
+        "grindstone",
+        "loom",
+        "stonecutter",
+        "composter",
+        "beehive",
+        "bee_nest",
+        "hay_block",
+        "farmland",
+        "sugar_cane",
+        "bamboo",
+        "iron_bars",
+        "chain",
+        "barrier"
     });
 }
 

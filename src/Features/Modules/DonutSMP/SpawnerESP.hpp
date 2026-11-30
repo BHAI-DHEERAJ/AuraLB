@@ -50,6 +50,9 @@ public:
             &mShowInfo,
             &mShowCoordinates,
             &mShowDistance,
+            &mMaxLabels,
+            &mHideFarLabels,
+            &mLabelDistance,
             &mOutlineThickness,
             &mOpacity,
             &mColorSpawner,
@@ -90,6 +93,12 @@ private:
     BoolSetting mShowInfo = BoolSetting("Show Info", "Shows the spawner details when hovering over one", true);
     BoolSetting mShowCoordinates = BoolSetting("Show Coordinates", "Shows the coordinates of the block", true);
     BoolSetting mShowDistance = BoolSetting("Show Distance", "Shows the distance to the block", true);
+
+    // A label on every spawner turns the screen into a wall of text, which
+    // is hard to read and very obvious to other players.
+    NumberSetting mMaxLabels = NumberSetting("Max Labels", "How many spawners may show a label at once. 0 means no limit", 8.f, 0.f, 100.f, 1.f);
+    BoolSetting mHideFarLabels = BoolSetting("Hide Far Labels", "Only shows a label when the spawner is close by", true);
+    NumberSetting mLabelDistance = NumberSetting("Label Distance", "How far away a spawner may be before its label is hidden", 24.f, 1.f, 128.f, 1.f);
     NumberSetting mOutlineThickness = NumberSetting("Outline Thickness", "Line width of the outline", 1.5f, 0.5f, 6.f, 0.1f);
     NumberSetting mOpacity = NumberSetting("Opacity", "Opacity of the outline", 0.9f, 0.f, 1.f, 0.01f);
 
