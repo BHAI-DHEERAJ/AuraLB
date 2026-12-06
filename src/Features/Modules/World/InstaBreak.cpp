@@ -1,5 +1,7 @@
 #include "InstaBreak.hpp"
 
+#include <cmath>
+
 #include <Features/FeatureManager.hpp>
 #include <Features/Events/BaseTickEvent.hpp>
 #include <SDK/Minecraft/Actor/Actor.hpp>

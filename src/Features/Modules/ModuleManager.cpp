@@ -14,13 +14,22 @@
 #include "Combat/TriggerBot.hpp"
 
 #include "Movement/AirJump.hpp"
+#include "Movement/AirSwim.hpp"
 #include "Movement/AntiVoid.hpp"
+#include "Movement/Blink.hpp"
 #include "Movement/Bhop.hpp"
 #include "Movement/Fly.hpp"
+#include "Movement/Freecam.hpp"
+#include "Movement/Freelook.hpp"
+#include "Movement/Glide.hpp"
 #include "Movement/HighJump.hpp"
+#include "Movement/Jesus.hpp"
 #include "Movement/NoFall.hpp"
 #include "Movement/NoWeb.hpp"
+#include "Movement/Phase.hpp"
 #include "Movement/Spider.hpp"
+#include "Movement/Teleport.hpp"
+#include "Movement/Timer.hpp"
 #include "Movement/Speed.hpp"
 #include "Movement/Sprint.hpp"
 #include "Movement/Step.hpp"
@@ -32,21 +41,33 @@
 #include "Player/AutoSneak.hpp"
 #include "Player/AutoTotem.hpp"
 #include "Player/ChestStealer.hpp"
+#include "Player/FastEat.hpp"
+#include "Player/InventoryMove.hpp"
+#include "Player/NoPacket.hpp"
 #include "Player/NoHurtcam.hpp"
 #include "Player/NoSlow.hpp"
 
 #include "Visual/ESP.hpp"
 #include "Visual/FullBright.hpp"
+#include "Visual/Compass.hpp"
+#include "Visual/ExtendedBlockReach.hpp"
 #include "Visual/Hud.hpp"
 #include "Visual/Nametags.hpp"
+#include "Visual/NightMode.hpp"
 #include "Visual/NoSwing.hpp"
 #include "Visual/Radar.hpp"
 #include "Visual/StorageESP.hpp"
 #include "Visual/Tracers.hpp"
 #include "Visual/Watermark.hpp"
+#include "Visual/TimeChanger.hpp"
+#include "Visual/ViewModel.hpp"
 #include "Visual/Xray.hpp"
 
+#include "World/AutoSplash.hpp"
+#include "World/ChestAura.hpp"
+#include "World/FastLadder.hpp"
 #include "World/FastPlace.hpp"
+#include "World/InstantPlace.hpp"
 #include "World/InstaBreak.hpp"
 #include "World/Nuker.hpp"
 #include "World/Scaffold.hpp"
@@ -56,8 +77,12 @@
 #include "Misc/AntiAFK.hpp"
 #include "Misc/AutoTool.hpp"
 #include "Misc/ChatSuffix.hpp"
+#include "Misc/ClickGuiMod.hpp"
+#include "Misc/Derp.hpp"
 #include "Misc/FakeLag.hpp"
+#include "Misc/PacketLogger.hpp"
 #include "Misc/Spammer.hpp"
+#include "Misc/Twerk.hpp"
 
 #include "spdlog/spdlog.h"
 
@@ -96,6 +121,15 @@ void ModuleManager::init()
 	add(std::make_shared<Spider>());
 	add(std::make_shared<NoWeb>());
 	add(std::make_shared<AntiVoid>());
+	add(std::make_shared<Blink>());
+	add(std::make_shared<Glide>());
+	add(std::make_shared<Jesus>());
+	add(std::make_shared<Phase>());
+	add(std::make_shared<AirSwim>());
+	add(std::make_shared<Teleport>());
+	add(std::make_shared<Timer>());
+	add(std::make_shared<Freecam>());
+	add(std::make_shared<Freelook>());
 
 	// Player
 	add(std::make_shared<AutoEat>());
@@ -106,6 +140,9 @@ void ModuleManager::init()
 	add(std::make_shared<AutoTotem>());
 	add(std::make_shared<AutoSneak>());
 	add(std::make_shared<ChestStealer>());
+	add(std::make_shared<InventoryMove>());
+	add(std::make_shared<FastEat>());
+	add(std::make_shared<NoPacket>());
 
 	// Visual
 	add(std::make_shared<ESP>());
@@ -118,6 +155,11 @@ void ModuleManager::init()
 	add(std::make_shared<Radar>());
 	add(std::make_shared<Xray>());
 	add(std::make_shared<NoSwing>());
+	add(std::make_shared<ViewModel>());
+	add(std::make_shared<NightMode>());
+	add(std::make_shared<TimeChanger>());
+	add(std::make_shared<Compass>());
+	add(std::make_shared<ExtendedBlockReach>());
 
 	// World
 	add(std::make_shared<Scaffold>());
@@ -126,6 +168,10 @@ void ModuleManager::init()
 	add(std::make_shared<Tower>());
 	add(std::make_shared<InstaBreak>());
 	add(std::make_shared<FastPlace>());
+	add(std::make_shared<InstantPlace>());
+	add(std::make_shared<ChestAura>());
+	add(std::make_shared<AutoSplash>());
+	add(std::make_shared<FastLadder>());
 
 	// Misc
 	add(std::make_shared<AutoTool>());
@@ -133,6 +179,10 @@ void ModuleManager::init()
 	add(std::make_shared<FakeLag>());
 	add(std::make_shared<Spammer>());
 	add(std::make_shared<AntiAFK>());
+	add(std::make_shared<Twerk>());
+	add(std::make_shared<Derp>());
+	add(std::make_shared<PacketLogger>());
+	add(std::make_shared<ClickGuiMod>());
 
 	for (auto& module : mModules)
 	{
