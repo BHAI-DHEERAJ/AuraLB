@@ -47,9 +47,15 @@ void ESP::onRender(RenderEvent& event)
     if (!dl || !font) return;
     ImGui::SetCurrentFont(font);
 
-    const ImColor accent = ColorUtils::getThemedColor(0);
+    // Horion colours its esp boxes by cycling the hue; both the rainbow switch
+    // and the fixed themed colour go through the same variable here
+    const ImColor accent = mRainbow.mValue ? ColorUtils::Rainbow(ImGui::GetTime() * 0.6f, 0.85f, 1.f, 0)
+                                          : ColorUtils::getThemedColor(0);
 
-    for (auto* actor : ActorUtils::getActorList(!mMobs.mValue, true))
+    // MobEsp is Horion's switch for mobs; the older Mobs setting still works
+    const bool mobs = mMobs.mValue || mMobEsp.mValue;
+
+    for (auto* actor : ActorUtils::getActorList(!mobs, true))
     {
         if (!actor || actor == player) continue;
         if (!actor->isValid() || actor->getHealth() <= 0.f) continue;
@@ -73,15 +79,25 @@ void ESP::onRender(RenderEvent& event)
 
         if (mBox.mValue)
         {
-            dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), IM_COL32(0, 0, 0, 200), 0.f, 0, 3.f);
-            dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), accent, 0.f, 0, 1.4f);
+            if (m2d.mValue)
+            {
+                // Horion's 2d mode: a plain filled rectangle, no outline, no corners
+                dl->AddRectFilled(ImVec2(box.x, box.y), ImVec2(box.z, box.w),
+                                  ImU32(accent & ~IM_COL32_A_MASK) | (46u << IM_COL32_A_SHIFT));
+                dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), accent, 0.f, 0, 1.f);
+            }
+            else
+            {
+                dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), IM_COL32(0, 0, 0, 200), 0.f, 0, 3.f);
+                dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), accent, 0.f, 0, 1.4f);
 
-            // corner accents
-            const float len = std::min(width * 0.3f, height * 0.2f);
-            dl->AddLine(ImVec2(box.x, box.y), ImVec2(box.x + len, box.y), accent, 2.f);
-            dl->AddLine(ImVec2(box.x, box.y), ImVec2(box.x, box.y + len), accent, 2.f);
-            dl->AddLine(ImVec2(box.z, box.w), ImVec2(box.z - len, box.w), accent, 2.f);
-            dl->AddLine(ImVec2(box.z, box.w), ImVec2(box.z, box.w - len), accent, 2.f);
+                // corner accents
+                const float len = std::min(width * 0.3f, height * 0.2f);
+                dl->AddLine(ImVec2(box.x, box.y), ImVec2(box.x + len, box.y), accent, 2.f);
+                dl->AddLine(ImVec2(box.x, box.y), ImVec2(box.x, box.y + len), accent, 2.f);
+                dl->AddLine(ImVec2(box.z, box.w), ImVec2(box.z - len, box.w), accent, 2.f);
+                dl->AddLine(ImVec2(box.z, box.w), ImVec2(box.z, box.w - len), accent, 2.f);
+            }
         }
 
         if (mHealth.mValue)

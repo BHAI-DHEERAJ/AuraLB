@@ -22,6 +22,14 @@ void AirJump::onBaseTick(BaseTickEvent& event)
     auto* player = event.mActor;
     if (!player) return;
 
+    // Horion's legacy mode just keeps the on-ground flag set: the movement code
+    // then lets you jump as if you were standing on something.
+    if (mLegacy.mValue)
+    {
+        player->setOnGround(true);
+        return;
+    }
+
     if (mHoldSpace.mValue)
     {
         auto* input = player->getMoveInputComponent();

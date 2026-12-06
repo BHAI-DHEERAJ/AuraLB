@@ -13,9 +13,13 @@ public:
     BoolSetting mTower = BoolSetting("Tower", "Place blocks under you while jumping", true);
     BoolSetting mSneak = BoolSetting("Sneak", "Hold sneak so the block edges are visible", true);
 
+    // Horion's switches
+    BoolSetting mSpoof = BoolSetting("Spoof", "Switch to the block slot without showing it", false);
+    BoolSetting mStaircase = BoolSetting("Staircase Mode", "Staircase down as you walk", false);
+
     Scaffold() : ModuleBase<Scaffold>("Scaffold", "Automatically build blocks beneath you", ModuleCategory::World, VK_NUMPAD1, false)
     {
-        addSettings(&mDelay, &mTower, &mSneak);
+        addSettings(&mDelay, &mTower, &mSneak, &mSpoof, &mStaircase);
         mNames = {{Lowercase, "scaffold"},
                   {LowercaseSpaced, "scaffold"},
                   {Normal, "Scaffold"},
