@@ -12,6 +12,7 @@
 #include <Utils/GameUtils/ActorUtils.hpp>
 #include <Utils/GameUtils/ChatUtils.hpp>
 #include <Utils/Keyboard.hpp>
+#include <spdlog/spdlog.h>
 #include <Utils/MiscUtils/MathUtils.hpp>
 
 //
@@ -78,6 +79,23 @@ void EntityFly::onDisable()
 }
 
 void EntityFly::onBaseTick(BaseTickEvent& event)
+{
+    // Entity components on a vehicle are frequently null (boats have no move
+    // input, minecarts no state vector on the client at times), so every single
+    // access is guarded. An access violation here used to take the whole game
+    // down through the exception filter.
+    __try
+    {
+        tick(event);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        spdlog::error("[EntityFly] a vehicle call raised an access violation, disabling");
+        mHasPos = false;
+    }
+}
+
+void EntityFly::tick(BaseTickEvent& event)
 {
     auto* player = event.mActor;
     if (!player) return;

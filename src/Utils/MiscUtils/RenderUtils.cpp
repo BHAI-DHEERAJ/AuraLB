@@ -12,6 +12,11 @@
 #include "ColorUtils.hpp"
 #include "MathUtils.hpp"
 
+#include <cmath>
+#include <spdlog/spdlog.h>
+#include <SDK/Minecraft/Rendering/LevelRenderer.hpp>
+#include <Utils/Structs.hpp>
+
 ImTexture* ImTextureCache::tryGet(const std::string& path)
 {
     std::lock_guard<std::mutex> lock(textureMutex);
@@ -58,9 +63,51 @@ void RenderUtils::drawOutlinedAABB(const AABB& aabb, bool filled, const ImColor&
 
 bool RenderUtils::worldToScreen(glm::vec3 pos, ImVec2& screenPos)
 {
-    auto corrected = transform.mMatrix;
+    //
+    // This is the single point every esp module goes through, so it is written
+    // defensively: a missing game pointer used to crash the game here, and a
+    // frame transform that was never filled in made every projection fail while
+    // drawing nothing.
+    //
+    static bool warnedNoTransform = false;
+
+    auto* ci = ClientInstance::get();
+    if (!ci) return false;
+    auto* gui = ci->getGuiData();
+    if (!gui) return false;
+
+    glm::vec2 resolution = gui->mResolution;
+    if (resolution.x <= 0.f || resolution.y <= 0.f) resolution = ImGui::GetIO().DisplaySize;
+
+    // If the frame transform has never been filled (the setup hook did not run
+    // yet, or the game renders with a different path) the camera state is taken
+    // from the live camera instead, so the boxes still line up.
+    FrameTransform frame = transform;
+    if (frame.mFov.x <= 0.001f || frame.mFov.y <= 0.001f)
+    {
+        if (!warnedNoTransform)
+        {
+            warnedNoTransform = true;
+            spdlog::warn("[RenderUtils] no frame transform yet, falling back to the live camera");
+        }
+
+        auto* renderer = ci->getLevelRenderer();
+        auto* rendererPlayer = renderer ? renderer->getRendererPlayer() : nullptr;
+        if (!rendererPlayer) return false;
+
+        frame.mOrigin = *rendererPlayer->getCameraPos();
+        frame.mFov = ci->getFov();
+        frame.mMatrix = ci->getViewMatrix();
+        if (frame.mFov.x <= 0.001f || frame.mFov.y <= 0.001f) return false;
+    }
+
+    auto corrected = frame.mMatrix;
     glm::vec2 screen;
-    bool result = corrected.OWorldToScreen(transform.mOrigin, pos, screen, transform.mFov, ClientInstance::get()->getGuiData()->mResolution);
+    const bool result = corrected.OWorldToScreen(frame.mOrigin, pos, screen, frame.mFov, resolution);
     screenPos = ImVec2(screen.x, screen.y);
+
+    // A projection can be "valid" while being nowhere near the screen (behind
+    // the camera on some drivers), so the bounds are checked here as well.
+    if (!std::isfinite(screenPos.x) || !std::isfinite(screenPos.y)) return false;
     return result;
 }

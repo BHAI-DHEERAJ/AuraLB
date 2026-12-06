@@ -453,8 +453,17 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
 
     igNewFrame();
 
-    auto holder = nes::make_holder<RenderEvent>();
-    gFeatureManager->mDispatcher->trigger(holder);
+    // Nothing a module draws may take the present thread down with it: every
+    // esp and hud module runs here, so a bad pointer is caught and logged.
+    __try
+    {
+        auto holder = nes::make_holder<RenderEvent>();
+        gFeatureManager->mDispatcher->trigger(holder);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        spdlog::error("[Render] a module raised an access violation while rendering");
+    }
 
     // the click gui is not a module, it draws itself on top of every module
     ClickGui::onRender();

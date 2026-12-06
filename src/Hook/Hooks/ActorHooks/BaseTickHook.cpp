@@ -12,6 +12,7 @@
 #include <SDK/Minecraft/Inventory/PlayerInventory.hpp>
 #include <SDK/Minecraft/Network/LoopbackPacketSender.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
+#include <spdlog/spdlog.h>
 
 std::unique_ptr<Detour> BaseTickHook::mDetour = nullptr;
 
@@ -55,8 +56,23 @@ void BaseTickHook::onBaseTick(Actor* actor)
         gFeatureManager->mDispatcher->trigger(holder);
     }
 
-    auto holder = nes::make_holder<BaseTickEvent>(actor);
-    gFeatureManager->mDispatcher->trigger(holder);
+    //
+    // Every module tick runs through here, on the game's own actor thread. A
+    // single bad pointer in any listener used to unwind straight out of
+    // Actor::baseTick and kill the process with an unhandled 0xC0000005, which
+    // is exactly the "Unhandled Exception" dialog. Both a thrown exception and
+    // an access violation are caught and logged now, then the tick continues:
+    // one broken module costs its own tick, not the game.
+    //
+    __try
+    {
+        auto holder = nes::make_holder<BaseTickEvent>(actor);
+        gFeatureManager->mDispatcher->trigger(holder);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        spdlog::error("[BaseTick] a module raised an access violation during its tick");
+    }
 
     return oFunc(actor);
 }

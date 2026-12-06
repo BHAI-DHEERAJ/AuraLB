@@ -71,6 +71,8 @@ void StorageESP::scan()
         for (int dz = -chunkRange; dz <= chunkRange; ++dz)
         {
             if (std::sqrt(static_cast<float>(dx * dx + dz * dz)) * 16.f > mRadius.mValue + 16.f) continue;
+            // reading an unloaded chunk returns garbage, skip it entirely
+            if (!blockSource->isChunkLoaded(ChunkPos(centreX + dx, centreZ + dz))) continue;
 
             for (int x = 0; x < 16; ++x)
                 for (int z = 0; z < 16; ++z)

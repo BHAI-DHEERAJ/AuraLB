@@ -9,6 +9,8 @@
 #include <Utils/FontHelper.hpp>
 #include <Utils/GameUtils/ActorUtils.hpp>
 #include <Utils/MiscUtils/ColorUtils.hpp>
+#include <Utils/MiscUtils/MathUtils.hpp>
+#include <spdlog/spdlog.h>
 #include <Utils/MiscUtils/RenderUtils.hpp>
 
 void ESP::onEnable()
@@ -23,6 +25,19 @@ void ESP::onDisable()
 
 void ESP::onRender(RenderEvent& event)
 {
+    // One line in the console every second, so a broken world-to-screen shows
+    // up immediately instead of silently drawing nothing.
+    static uint64_t lastDebug = 0;
+    if (mDebug.mValue && NOW - lastDebug > 1000)
+    {
+        lastDebug = NOW;
+        const auto& t = RenderUtils::transform;
+        spdlog::info("[ESP] origin=({:.2f},{:.2f},{:.2f}) fov=({:.4f},{:.4f}) res=({:.0f},{:.0f}) matrix[2]=({:.3f},{:.3f},{:.3f},{:.3f}) actors={}",
+                     t.mOrigin.x, t.mOrigin.y, t.mOrigin.z, t.mFov.x, t.mFov.y, ImGui::GetIO().DisplaySize.x,
+                     ImGui::GetIO().DisplaySize.y, t.mMatrix[2][0], t.mMatrix[2][1], t.mMatrix[2][2], t.mMatrix[2][3],
+                     ActorUtils::getActorList(!mMobs.mValue, true).size());
+    }
+
     auto* ci = ClientInstance::get();
     auto* player = ci ? ci->getLocalPlayer() : nullptr;
     if (!player) return;

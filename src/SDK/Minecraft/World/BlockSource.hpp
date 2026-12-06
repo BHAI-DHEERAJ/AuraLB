@@ -35,6 +35,21 @@ public:
     virtual Block* reretard2(glm::ivec3 const&);
     virtual Block* reretard3(glm::ivec3 const&, int);
     LevelChunk* getChunk(ChunkPos const&);
+
+    // True when the chunk at this position is actually loaded. Reading blocks
+    // out of an unloaded chunk returns garbage, so every large scan checks this
+    // first. The storage map is the loaded set: the game fills it on chunk load
+    // and clears the entries on unload.
+    bool isChunkLoaded(ChunkPos const& pos)
+    {
+        auto* source = hat::member_at<ChunkSource*>(this, OffsetProvider::BlockSource_mChunkSource);
+        if (!source) return false;
+        const auto& storage = source->chunkStorage;
+        const auto it = storage.find(pos);
+        if (it == storage.end()) return false;
+        const auto chunk = it->second.lock();
+        return chunk != nullptr;
+    }
     void setBlock(BlockPos const&, Block*);
     class HitResult clip(glm::vec3 start, glm::vec3 end, bool checkAgainstLiquid, ShapeType shapeType, int range, bool ignoreBorderBlocks, bool fullOnly, void* player, bool stopOnFirstLiquidHit);
     class HitResult checkRayTrace(glm::vec3 start, glm::vec3 end, void *player = nullptr);

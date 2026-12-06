@@ -10,7 +10,9 @@
 class Xray : public ModuleBase<Xray>
 {
 public:
-    NumberSetting mRange = NumberSetting("Range", "Maximum distance to highlight ores", 32.f, 8.f, 96.f, 4.f);
+    NumberSetting mRange = NumberSetting("Range", "Maximum distance to highlight ores", 9999.f, 8.f, 9999.f, 4.f);
+    BoolSetting mBoxes = BoolSetting("Boxes", "Outline the whole block instead of a dot", true);
+    BoolSetting mFullBright = BoolSetting("Full Bright", "Brighten the world so the ores are visible", true);
     BoolSetting mOres = BoolSetting("Ores", "Highlight ores", true);
     BoolSetting mDebris = BoolSetting("Debris", "Highlight ancient debris", true);
     BoolSetting mContainers = BoolSetting("Containers", "Highlight chests and barrels", false);
@@ -18,7 +20,7 @@ public:
 
     Xray() : ModuleBase<Xray>("Xray", "Highlights ores through the world", ModuleCategory::Visual, 0, false)
     {
-        addSettings(&mRange, &mOres, &mDebris, &mContainers, &mTracers);
+        addSettings(&mRange, &mBoxes, &mFullBright, &mOres, &mDebris, &mContainers, &mTracers);
         mNames = {{Lowercase, "xray"}, {LowercaseSpaced, "x ray"}, {Normal, "Xray"}, {NormalSpaced, "X Ray"}};
     }
 
@@ -39,4 +41,5 @@ private:
     void scan();
     std::vector<OreBlock> mBlocks;
     uint64_t mLastScan = 0;
+    float mOriginalGamma = -1.f;
 };

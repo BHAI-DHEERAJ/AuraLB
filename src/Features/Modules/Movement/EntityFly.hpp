@@ -43,6 +43,9 @@ public:
     std::string getSettingDisplay() override { return std::to_string(mSpeed.mValue).substr(0, 4); }
 
 private:
+    // The body of onBaseTick, guarded against bad component pointers.
+    void tick(class BaseTickEvent& event);
+
     // The vehicle the player is sitting in, or nullptr.
     static class Actor* ridingActor(class Actor* player);
 

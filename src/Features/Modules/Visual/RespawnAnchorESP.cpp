@@ -89,6 +89,8 @@ void RespawnAnchorESP::scanChunk(int chunkX, int chunkZ)
 
 void RespawnAnchorESP::scan()
 {
+    if (mAnchors.size() >= static_cast<size_t>(mMaxResults.mValue)) return;
+
     auto* ci = ClientInstance::get();
     auto* player = ci ? ci->getLocalPlayer() : nullptr;
     if (!player) return;
@@ -101,10 +103,14 @@ void RespawnAnchorESP::scan()
     const int centreZ = static_cast<int>(std::floor(myPos.z / 16.f));
     const int chunkRange = std::min(64, static_cast<int>(mRange.mValue / 16.f) + 1);
 
+    auto* blockSource = ci ? ci->getBlockSource() : nullptr;
+    if (!blockSource) return;
+
     for (int dx = -chunkRange; dx <= chunkRange; ++dx)
         for (int dz = -chunkRange; dz <= chunkRange; ++dz)
         {
             if (static_cast<float>(std::sqrt(static_cast<float>(dx * dx + dz * dz)) * 16.f) > mRange.mValue + 16.f) continue;
+            if (!blockSource->isChunkLoaded(ChunkPos(centreX + dx, centreZ + dz))) continue;
             scanChunk(centreX + dx, centreZ + dz);
             if (mAnchors.size() >= static_cast<size_t>(mMaxResults.mValue)) return;
         }

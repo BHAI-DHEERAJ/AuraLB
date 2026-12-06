@@ -12,7 +12,8 @@ public:
     BoolSetting mNametags = BoolSetting("Nametags", "Show the actor name above the box", true);
     BoolSetting mDistance = BoolSetting("Distance", "Show the distance in the nametag", true);
     BoolSetting mMobs = BoolSetting("Mobs", "Also draw boxes around mobs", false);
-    NumberSetting mRange = NumberSetting("Range", "Maximum distance to draw", 64.f, 8.f, 256.f, 4.f);
+    NumberSetting mRange = NumberSetting("Range", "Maximum distance to draw", 64.f, 8.f, 9999.f, 4.f);
+    BoolSetting mDebug = BoolSetting("Debug", "Print the camera state to the console once a second", false);
 
     ESP() : ModuleBase<ESP>("ESP", "Highlights actors through walls", ModuleCategory::Visual, 0, false)
     {
