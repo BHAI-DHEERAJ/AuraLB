@@ -5,7 +5,6 @@
 #include "KeyHook.hpp"
 
 #include <AuraLB.hpp>
-#include <Features/Modules/Visual/ClickGui.hpp>
 #include <Features/Events/KeyEvent.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 
@@ -183,11 +182,9 @@ void KeyHook::onKey(uint32_t key, bool isDown)
     mCurrentCancel = false;
 
     // Look for modules
-    const auto* clickGui = gFeatureManager->mModuleManager->getModule<ClickGui>();
-
     for (auto& module : gFeatureManager->mModuleManager->getModules())
     {
-        if (ClientInstance::get()->getMouseGrabbed() && module.get() != clickGui) continue;
+        if (ClientInstance::get()->getMouseGrabbed()) continue;
         if (ClientInstance::get()->getScreenName() == "chat_screen") continue;
 
         if (module->mKey == key)

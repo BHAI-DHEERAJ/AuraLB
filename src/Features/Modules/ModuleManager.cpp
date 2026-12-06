@@ -3,7 +3,6 @@
 //
 
 #include <Features/Modules/ModuleManager.hpp>
-#include "HiddenModules.hpp"
 #include <Features/Events/ClientTickEvent.hpp>
 
 #include "spdlog/spdlog.h"
@@ -49,9 +48,6 @@ void ModuleManager::init()
 		}
 	}
 
-	// Hide the modules that should not show up in the ClickGui. They stay
-	// registered, tickable and bindable, they are only left out of the GUI.
-	HiddenModules::apply(*this);
 }
 
 void ModuleManager::shutdown()

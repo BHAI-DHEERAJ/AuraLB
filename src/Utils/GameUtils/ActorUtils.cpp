@@ -14,12 +14,10 @@
 #include "ActorUtils.hpp"
 
 #include <Features/FeatureManager.hpp>
-#include <Features/Modules/Misc/AntiBot.hpp>
 #include <SDK/Minecraft/Inventory/PlayerInventory.hpp>
 #include <SDK/Minecraft/Network/MinecraftPackets.hpp>
 #include <SDK/Minecraft/Network/Packets/InventoryTransactionPacket.hpp>
 #include <SDK/Minecraft/World/Level.hpp>
-static AntiBot* antibot = nullptr;
 
 std::vector<struct Actor *> ActorUtils::getActorList(bool playerOnly, bool excludeBots)
 {
@@ -30,12 +28,10 @@ std::vector<struct Actor *> ActorUtils::getActorList(bool playerOnly, bool exclu
         return {};
     }
 
-    if (!antibot) antibot = gFeatureManager->mModuleManager->getModule<AntiBot>();
     std::vector<struct Actor *> actors;
 
     try
     {
-        if (antibot->mEntitylistMode.mValue == AntiBot::EntitylistMode::EnttView)
         {
             for (auto &&[entId, moduleOwner, type, ridc, balls]: player->mContext.mRegistry->view<ActorOwnerComponent, ActorTypeComponent, RuntimeIDComponent, AABBShapeComponent>().each())
             {
@@ -55,29 +51,8 @@ std::vector<struct Actor *> ActorUtils::getActorList(bool playerOnly, bool exclu
                     spdlog::critical("Found null actor pointer for entity!");
                     continue;
                 };
-                // Continue if the actor is a bot and we want to exclude bots
-                if (excludeBots && antibot->isBot(moduleOwner.mActor)) continue;
-
                 if (type.mType == ActorType::Player && playerOnly || !playerOnly)
                     actors.push_back(moduleOwner.mActor);
-            }
-        } else if (antibot->mEntitylistMode.mValue == AntiBot::EntitylistMode::RuntimeActorList)
-        {
-            auto tactors = player->getLevel()->getRuntimeActorList();
-            for (auto actor : tactors)
-            {
-                // Continue if the actor is null
-                if (!actor)
-                {
-                    spdlog::critical("Found null actor pointer for entity!");
-                    continue;
-                };
-
-                // Continue if the actor is a bot and we want to exclude bots
-                if (excludeBots && antibot->isBot(actor)) continue;
-
-                if (playerOnly && actor->isPlayer() || !playerOnly)
-                    actors.push_back(actor);
             }
         }
     } catch (std::exception &e)
@@ -103,7 +78,6 @@ std::vector<Actor*> ActorUtils::getActorsOfType(ActorType type)
         return {};
     }
 
-    if (!antibot) antibot = gFeatureManager->mModuleManager->getModule<AntiBot>();
     std::vector<Actor*> actors;
 
     try
@@ -137,8 +111,8 @@ std::vector<Actor*> ActorUtils::getActorsOfType(ActorType type)
 
 bool ActorUtils::isBot(Actor* actor)
 {
-    if (!antibot) antibot = gFeatureManager->mModuleManager->getModule<AntiBot>();
-    return antibot->isBot(actor);
+    // There is no antibot module, so no actor is ever reported as a bot.
+    return false;
 }
 
 std::shared_ptr<InventoryTransactionPacket> ActorUtils::createAttackTransaction(Actor* actor, int slot)

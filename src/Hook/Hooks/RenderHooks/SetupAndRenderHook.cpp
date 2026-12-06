@@ -8,7 +8,6 @@
 #include <SDK/Minecraft/Actor/Actor.hpp>
 #include <SDK/Minecraft/Rendering/LevelRenderer.hpp>
 #include <Features/Events/DrawImageEvent.hpp>
-#include <Features/Modules/Visual/ClickGui.hpp>
 
 #include "D3DHook.hpp"
 
@@ -18,9 +17,7 @@ std::unique_ptr<Detour> SetupAndRenderHook::mDrawImageDetour;
 void* SetupAndRenderHook::onSetupAndRender(void* screenView, void* mcuirc)
 {
     auto ci = ClientInstance::get();
-    auto Clickgui = gFeatureManager->mModuleManager->getModule<ClickGui>();
-    // The click gui is not registered, so the mouse is never released here.
-    if (Clickgui && Clickgui->mEnabled)ci->releaseMouse();
+    // No click gui module is registered, so the mouse is never released here.
     auto original = mSetupAndRenderDetour->getOriginal<&SetupAndRenderHook::onSetupAndRender>();
 
     static bool once = false;

@@ -4,7 +4,6 @@
 
 #include "ConnectionRequestHook.hpp"
 #include <Features/Events/ConnectionRequestEvent.hpp>
-#include <Features/Modules/Misc/EditionFaker.hpp>
 
 std::unique_ptr<Detour> ConnectionRequestHook::mDetour;
 

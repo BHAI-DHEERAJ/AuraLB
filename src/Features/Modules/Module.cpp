@@ -6,32 +6,18 @@
 
 #include <Features/FeatureManager.hpp>
 #include "Setting.hpp"
-#include "Visual/Interface.hpp"
-
-static Interface* interfaceMod;
-
 
 std::string Module::getSettingDisplayText()
 {
-    if (!interfaceMod) interfaceMod = gFeatureManager->mModuleManager->getModule<Interface>();
-    // The interface module is not registered, so there is no naming style to
-    // apply. The default style is used instead.
-    if (!interfaceMod) return getSettingDisplay();
-
-    auto style = static_cast<NamingStyle>(interfaceMod->mNamingStyle.mValue);
-    if (style == Lowercase || style == LowercaseSpaced)
-        return StringUtils::toLower(getSettingDisplay());
+    // There is no interface module, so there is no naming style to apply.
+    // The default style is used instead.
     return getSettingDisplay();
 }
 
 std::string& Module::getName()
 {
-    if (!interfaceMod) interfaceMod = gFeatureManager->mModuleManager->getModule<Interface>();
-    // The interface module is not registered, so the normal name is used.
-    if (!interfaceMod) return mNames[Normal];
-
-    auto style = static_cast<NamingStyle>(interfaceMod->mNamingStyle.mValue);
-    return mNames[style];
+    // There is no interface module, so the normal name is used.
+    return mNames[Normal];
 }
 
 void Module::setEnabled(bool enabled)

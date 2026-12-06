@@ -17,7 +17,6 @@
 #include <SDK/SigManager.hpp>
 #include <Utils/MiscUtils/RenderUtils.hpp>
 
-#include <Features/Modules/Movement/NoJumpDelay.hpp>
 
 #include "ActorType.hpp"
 #include "Components/ActorGameTypeComponent.hpp"
@@ -350,10 +349,8 @@ bool Actor::isDead()
 
 void Actor::jumpFromGround()
 {
-	NoJumpDelay::PatchNoJumpDelay(true);
 	static auto func = reinterpret_cast<void*>(SigManager::SimulatedPlayer_simulateJump);
 	MemUtils::callFastcall<void>(func, this);
-	NoJumpDelay::PatchNoJumpDelay(false);
 }
 
 float Actor::getFallDistance()

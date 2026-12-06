@@ -6,7 +6,6 @@
 
 #include <regex>
 #include <Features/FeatureManager.hpp>
-#include <Features/Modules/Visual/Interface.hpp>
 
 ImColor ColorUtils::Rainbow(float seconds, float saturation, float brightness, int index)
 {
@@ -31,19 +30,9 @@ ImColor ColorUtils::LerpColors(float seconds, float index, std::vector<ImColor> 
 
 ImColor ColorUtils::getThemedColor(float index, uint64_t ms)
 {
-    auto daInterface = gFeatureManager->mModuleManager->getModule<Interface>();
-    if (!daInterface) return { 255, 255, 255, 255 };
-
-    auto theme = daInterface->mMode.mValue;
-    auto colors = Interface::ColorThemes[theme];
-    if (theme == Interface::Rainbow) return Rainbow(daInterface->mColorSpeed.mValue, daInterface->mSaturation.mValue, 1.f, index);
-    else if (theme == Interface::Custom)
-    {
-        colors = daInterface->getCustomColors();
-    }
-
-    return LerpColors(daInterface->mColorSpeed.mValue, index, colors, ms);
-
+    // There is no interface module, so there is no theme to read. The
+    // default white is used instead.
+    return { 255, 255, 255, 255 };
 }
 
 std::string ColorUtils::removeColorCodes(const std::string& text)

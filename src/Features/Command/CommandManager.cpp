@@ -9,62 +9,18 @@
 #include <Utils/GameUtils/ChatUtils.hpp>
 #include <Utils/StringUtils.hpp>
 
-#include "Commands/BindCommand.hpp"
-#include "Commands/BuildInfoCommand.hpp"
-#include "Commands/ConfigCommand.hpp"
-#include "Commands/CopyNameCommand.hpp"
-#include "Commands/FlingCommand.hpp"
-#include "Commands/FriendCommand.hpp"
-#include "Commands/HelpCommand.hpp"
-#include "Commands/QueueCommand.hpp"
-#include "Commands/SetCommand.hpp"
-#include "Commands/ThemeCommand.hpp"
-#include "Commands/TestCommand.hpp"
-#include "Commands/ToggleCommand.hpp"
-#include "Commands/UnbindCommand.hpp"
-#include "Commands/ModuleCommand.hpp"
-#include "Commands/GamemodeCommand.hpp"
-#include "Commands/HiveStatsCommand.hpp"
-#include "Commands/IrcCommand.hpp"
-//#include "Commands/LuaCommand.hpp"
-#include "Commands/VclipCommand.hpp"
-#include "Commands/SnipeCommand.hpp"
-#include "Commands/NameProtectCommand.hpp"
-#include "Commands/TeleportCommand.hpp"
-#include "Commands/RtpCommand.hpp"
-#include "Features/Events/ChatEvent.hpp"
+//#include "Features/Events/ChatEvent.hpp"
 #include "spdlog/spdlog.h"
 
 void CommandManager::init()
 {
-#ifdef __DEBUG__
-    //ADD_COMMAND(TestCommand);
-#endif
-
-    ADD_COMMAND(HelpCommand);
-    ADD_COMMAND(ToggleCommand);
-    ADD_COMMAND(BindCommand);
-    ADD_COMMAND(UnbindCommand);
-    ADD_COMMAND(ConfigCommand);
-    ADD_COMMAND(CopyNameCommand);
-    ADD_COMMAND(QueueCommand);
-    ADD_COMMAND(SetCommand);
-    ADD_COMMAND(ThemeCommand);
-    ADD_COMMAND(ModuleCommand);
-    ADD_COMMAND(FriendCommand);
-    ADD_COMMAND(GamemodeCommand);
-    ADD_COMMAND(BuildInfoCommand);
-    ADD_COMMAND(HiveStatsCommand);
-    ADD_COMMAND(IrcCommand);
-    ADD_COMMAND(FlingCommand);
-    ADD_COMMAND(VclipCommand);
-    ADD_COMMAND(SnipeCommand);
-    ADD_COMMAND(NameProtectCommand);
-    ADD_COMMAND(TeleportCommand);
-    ADD_COMMAND(RtpCommand);
-
-    //ADD_COMMAND(LuaCommand);
-
+    //
+    // No commands are registered yet. A command is added by including
+    // its header and registering it here, for example:
+    //
+    //     #include "Commands/MyCommand.hpp"
+    //     ADD_COMMAND(MyCommand);
+    //
     // Look for any commands that have duplicate names
     for (size_t i = 0; i < mCommands.size(); i++)
     {

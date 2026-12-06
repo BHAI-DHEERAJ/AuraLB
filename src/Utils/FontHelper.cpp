@@ -4,7 +4,6 @@
 
 #include "FontHelper.hpp"
 
-#include <Features/Modules/Visual/Interface.hpp>
 
 #include "Resources.hpp"
 
@@ -23,34 +22,28 @@ void FontHelper::pushPrefFont(bool large, bool bold, bool mForcePSans)
 
 ImFont* FontHelper::getFont(bool large, bool bold, bool mForcePSans)
 {
-    static auto daInterface = gFeatureManager->mModuleManager->getModule<Interface>();
-    if (!daInterface) return nullptr;
+    // There is no interface module to read the preferred font from, so
+    // the default font is used. Each font has a normal and a _large
+    // variant, and the bold variants end with _bold.
+    const std::string suffix = large ? "_large" : "";
 
-    auto fontSel = daInterface->mFont.as<Interface::FontType>();
-    // kinda goofy but it will work for now :3
-    // each font here should have a font_large, font_bold, and font_bold_large
-    if(mForcePSans)
+    if (mForcePSans)
     {
-        return Fonts[large ? (bold ? "product_sans_bold_large" : "product_sans_large") : (bold ? "product_sans_bold" : "product_sans")];
+        auto it = Fonts.find(bold ? "product_sans_bold" + suffix : "product_sans" + suffix);
+        if (it != Fonts.end()) return it->second;
     }
 
-        if (fontSel == Interface::FontType::Mojangles)
-            return Fonts[large ? (bold ? "mojangles_bold_large" : "mojangles_large") : (bold ? "mojangles_bold"
-                                                                                             : "mojangles")];
-        if (fontSel == Interface::FontType::ProductSans)
-            return Fonts[large ? (bold ? "product_sans_bold_large" : "product_sans_large") : (bold ? "product_sans_bold"
-                                                                                                   : "product_sans")];
+    auto it = Fonts.find(bold ? "mojangles_bold" + suffix : "mojangles" + suffix);
+    if (it != Fonts.end()) return it->second;
 
-    /*
-    if (fontSel == Interface::FontType::Comfortaa)
-        return Fonts[large ? (bold ? "comfortaa_bold_large" : "comfortaa_large") : (bold ? "comfortaa_bold" : "comfortaa")];
-    if (fontSel == Interface::FontType::SFProDisplay)
-        return Fonts[large ? (bold ? "sf_pro_display_bold_large" : "sf_pro_display_large") : (bold ? "sf_pro_display_bold" : "sf_pro_display")];
-    if (fontSel == Interface::FontType::OpenSans)
-        return Fonts[large ? (bold ? "open_sans_bold_large" : "open_sans_large") : (bold ? "open_sans_bold" : "open_sans")];
-    */
-     return nullptr;
+    // Fall back to any loaded font so that the GUI never renders
+    // without a font at all.
+    if (!Fonts.empty())
+    {
+        return Fonts.begin()->second;
+    }
 
+    return nullptr;
 }
 
 void FontHelper::popPrefFont()

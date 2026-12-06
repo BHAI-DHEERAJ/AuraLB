@@ -18,7 +18,6 @@
 #include <SDK/Minecraft/MinecraftGame.hpp>
 #include <SDK/Minecraft/Actor/Actor.hpp>
 
-#include <Features/Auth/Authorization.hpp>
 
 #include "spdlog/sinks/stdout_color_sinks-inl.h"
 #include "spdlog/sinks/basic_file_sink.h"
@@ -27,12 +26,9 @@
 #include <winrt/Windows.ApplicationModel.Core.h>
 #include <winrt/Windows.UI.Core.h>
 #include <build_info.h>
-#include <Features/IRC/IrcClient.hpp>
 #include <Utils/SysUtils/ExceptionHandler.hpp>
 #include <Utils/MiscUtils/NotifyUtils.hpp>
-#include <Features/Modules/Misc/IRC.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
-#include <Utils/OAuthUtils.hpp>
 #include <Utils/SysUtils/xorstr.hpp>
 
 #include <wininet.h>

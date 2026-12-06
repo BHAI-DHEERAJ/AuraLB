@@ -4,8 +4,6 @@
 
 #include "BlockUtils.hpp"
 
-//#include <src/Features/Modules/Player/Regen.hpp>
-#include <src/Features/Modules/Player/OreMiner.hpp>
 
 #include <Features/Events/BlockChangedEvent.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
@@ -447,9 +445,6 @@ bool BlockUtils::isMiningPosition(glm::ivec3 blockPos) {
 
     if (0 < player->getGameMode()->mBreakProgress && player->getLevel()->getHitResult()->mBlockPos == blockPos) return true;
 
-    //if (Regen::mIsMiningBlock && Regen::mCurrentBlockPos == blockPos) return true;
-
-    if (OreMiner::mIsMiningBlock && OreMiner::mCurrentBlockPos == blockPos) return true;
 
     return false;
 }
