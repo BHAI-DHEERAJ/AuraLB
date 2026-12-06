@@ -508,6 +508,8 @@ namespace ClickGui
         {
             if (open)
             {
+                // the cursor is released in a loop below as well, the game
+                // re-grabs it whenever a screen changes
                 ci->setDisableInput(true);
                 ci->releaseMouse();
             }
@@ -641,6 +643,18 @@ namespace ClickGui
     void onRender()
     {
         if (!ImGui::GetCurrentContext()) return;
+
+        // While the menu is open the game must stay in "mouse released" mode.
+        // Opening a chat or a pause overlay re-grabs it, which makes the camera
+        // jump around while the menu is up, so the state is re-applied here.
+        if (gOpen)
+        {
+            if (auto* ci = ClientInstance::get())
+            {
+                if (ci->getMouseGrabbed()) ci->releaseMouse();
+                ImGui::GetIO().MouseDrawCursor = true;
+            }
+        }
 
         renderArrayList();
 

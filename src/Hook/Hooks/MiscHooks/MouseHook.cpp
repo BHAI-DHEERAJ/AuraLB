@@ -20,8 +20,11 @@ void MouseHook::onMouse(void* _this, char actionButtonId, int buttonData, short 
     auto oFunc = mDetour->getOriginal<&onMouse>();
     thisMouse = _this;
 
-    // while the menu is open the mouse belongs to the interface
-    if (ClickGui::isOpen() && forceMotionlessPointer != 2) return;
+    // While the menu is open the game must not receive a single mouse event.
+    // The motionless pointer feed (forceMotionlessPointer == 2) used to be let
+    // through, and that is exactly the feed that carries the raw deltas - it
+    // kept rotating the camera behind the menu.
+    if (ClickGui::isOpen()) return;
 
     if (forceMotionlessPointer == 2)
     {
