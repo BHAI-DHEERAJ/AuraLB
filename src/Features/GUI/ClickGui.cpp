@@ -687,16 +687,24 @@ namespace ClickGui
             gWindowPos = ImVec2(screen.x * 0.5f - winW * 0.5f, screen.y * 0.5f - winH * 0.5f);
             gHasPosition = true;
         }
-        gWindowPos.x = MathUtils::clamp(gWindowPos.x, -winW * 0.3f, screen.x - winW * 0.7f);
-        gWindowPos.y = MathUtils::clamp(gWindowPos.y, -winH * 0.3f, screen.y - winH * 0.7f);
+        // the window is kept completely on screen: both edges are clamped, and if
+        // the game window is smaller than the menu the menu is scaled down so it
+        // always fits instead of hanging off the edge
+        const float maxW = winW > screen.x - 8.f ? std::max(320.f, screen.x - 8.f) : winW;
+        const float maxH = winH > screen.y - 8.f ? std::max(240.f, screen.y - 8.f) : winH;
+        const float fit = std::min(maxW / winW, maxH / winH);
+        const float drawW = winW * fit;
+        const float drawH = winH * fit;
+        gWindowPos.x = MathUtils::clamp(gWindowPos.x, 4.f, std::max(4.f, screen.x - drawW - 4.f));
+        gWindowPos.y = MathUtils::clamp(gWindowPos.y, 4.f, std::max(4.f, screen.y - drawH - 4.f));
 
-        const ImVec2 origin(gWindowPos.x + winW * 0.5f, gWindowPos.y + winH * 0.5f);
+        const ImVec2 origin(gWindowPos.x + drawW * 0.5f, gWindowPos.y + drawH * 0.5f);
         auto scaled = [&](const ImVec4& r) {
             return ImVec4(origin.x + (r.x - origin.x) * scale, origin.y + (r.y - origin.y) * scale,
                           origin.x + (r.z - origin.x) * scale, origin.y + (r.w - origin.y) * scale);
         };
 
-        const ImVec4 window(gWindowPos.x, gWindowPos.y, gWindowPos.x + winW, gWindowPos.y + winH);
+        const ImVec4 window(gWindowPos.x, gWindowPos.y, gWindowPos.x + drawW, gWindowPos.y + drawH);
         const ImVec4 win = scaled(window);
         const ImVec4 sidebar = scaled(ImVec4(window.x, window.y, window.x + kSidebarW, window.w));
         const ImVec4 content = scaled(ImVec4(window.x + kSidebarW, window.y, window.z, window.w));
@@ -798,6 +806,8 @@ namespace ClickGui
             {
                 ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
                 gWindowPos = ImVec2(gWindowStart.x + (mouse.x - gDragStart.x), gWindowStart.y + (mouse.y - gDragStart.y));
+                // the clamp at the top of the frame pulls the window back inside
+                // the screen, this keeps the drag itself from overshooting
                 gHasPosition = true;
             }
         }

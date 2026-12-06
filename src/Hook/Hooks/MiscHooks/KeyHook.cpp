@@ -134,6 +134,7 @@ void KeyHook::onKey(uint32_t key, bool isDown)
 
     Keyboard::mPressedKeys[key] = isDown;
 
+
     auto holder = nes::make_holder<KeyEvent>(key, isDown);
     if (!gFeatureManager)
     {

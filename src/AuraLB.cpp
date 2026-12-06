@@ -255,6 +255,11 @@ void AuraLB::initInternal(HMODULE hModule)
     ClientInstance::get()->getMinecraftGame()->playUi("beacon.activate", 1, 1.0f);
     ChatUtils::displayClientMessage("Initialized!");
 
+    // the on screen welcome toast, shown as soon as the client is injected
+    NotifyUtils::notify("AuraLB injected!", 6.0f, Notification::Type::Info);
+    NotifyUtils::notify("Press SHIFT to open the menu.\nHold CTRL + L for 1.5s to eject.", 9.0f,
+                        Notification::Type::Info);
+
     console->info("Press END to eject dll.");
     mLastTick = NOW;
 

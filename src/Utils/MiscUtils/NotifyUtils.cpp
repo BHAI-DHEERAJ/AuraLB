@@ -4,6 +4,8 @@
 
 #include "NotifyUtils.hpp"
 
+#include <Features/GUI/Notifier.hpp>
+
 #include <Features/FeatureManager.hpp>
 #include <utility>
 
@@ -13,6 +15,12 @@ void NotifyUtils::notify(std::string message, float duration, Notification::Type
 {
     const auto notification = Notification(std::move(message), type, duration);
     spdlog::info("[NotifyUtils] Notified: {}", notification.mMessage);
-    auto holder = nes::make_holder<NotifyEvent>(notification);
-    gFeatureManager->mDispatcher->trigger<NotifyEvent>(holder);
+    if (gFeatureManager && gFeatureManager->mDispatcher)
+    {
+        auto holder = nes::make_holder<NotifyEvent>(notification);
+        gFeatureManager->mDispatcher->trigger<NotifyEvent>(holder);
+    }
+
+    // also show it as an on screen toast
+    Notifier::push(notification.mMessage, notification.mType, notification.mDuration);
 }

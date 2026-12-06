@@ -10,6 +10,8 @@
 #include <kiero.hpp>
 #include <Features/Events/RenderEvent.hpp>
 #include <Features/GUI/ClickGui.hpp>
+#include <Features/GUI/EjectOverlay.hpp>
+#include <Features/GUI/Notifier.hpp>
 #include <Features/Events/WindowResizeEvent.hpp>
 #include <SDK/Minecraft/Rendering/bgfx_context.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
@@ -456,6 +458,10 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
 
     // the click gui is not a module, it draws itself on top of every module
     ClickGui::onRender();
+
+    // toasts and the hold-to-eject overlay sit above everything else
+    Notifier::onRender();
+    EjectOverlay::onRender();
 
     igEndFrame();
 
