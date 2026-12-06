@@ -96,7 +96,7 @@ def parse_header(path: Path):
 
         # a definition can also end on the next line, the regex above only sees
         # single line entries which is what both headers use
-        if macro == "FIELD" and len(args) >= 2:
+        if macro == "FIELD" and len(args) >= 2 and args[1].strip():
             field_index.append(
                 {"name": args[0], "value": args[1], "disabled": commented, "raw": raw}
             )
