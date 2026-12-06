@@ -57,8 +57,9 @@ void Compass::onRender(RenderEvent& event)
 
         const bool major = (degree % 90) == 0;
         const float tickHeight = major ? height * 0.45f : height * 0.25f;
-        dl->AddLine(ImVec2(x, origin.y + height - tickHeight), ImVec2(x, origin.y + height),
-                    major ? ColorUtils::getThemedColor(0) : IM_COL32(90, 92, 104, 255), major ? 1.6f : 1.f);
+        const ImU32 tickColor = major ? static_cast<ImU32>(ColorUtils::getThemedColor(0)) : IM_COL32(90, 92, 104, 255);
+        dl->AddLine(ImVec2(x, origin.y + height - tickHeight), ImVec2(x, origin.y + height), tickColor,
+                    major ? 1.6f : 1.f);
 
         if (!major) continue;
 
@@ -72,7 +73,8 @@ void Compass::onRender(RenderEvent& event)
     // the centre marker shows where you are looking right now
     dl->AddTriangleFilled(ImVec2(origin.x + width * 0.5f - 4.f, origin.y + height + 1.f),
                           ImVec2(origin.x + width * 0.5f + 4.f, origin.y + height + 1.f),
-                          ImVec2(origin.x + width * 0.5f, origin.y + height - 5.f), ColorUtils::getThemedColor(0));
+                          ImVec2(origin.x + width * 0.5f, origin.y + height - 5.f),
+                          static_cast<ImU32>(ColorUtils::getThemedColor(0)));
 
     if (mDegrees.mValue)
     {
