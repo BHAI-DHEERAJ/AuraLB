@@ -31,7 +31,7 @@ void Velocity::onPacketIn(PacketInEvent& event)
     auto* player = ci ? ci->getLocalPlayer() : nullptr;
     if (!player) return;
 
-    auto* packet = event.getPacket<SetActorMotionPacket>();
+    auto packet = event.getPacket<SetActorMotionPacket>();
     if (!packet || packet->mRuntimeID != player->getRuntimeID()) return;
 
     // the server sends the knockback as actor motion, scale it down before the
