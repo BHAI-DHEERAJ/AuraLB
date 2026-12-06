@@ -692,6 +692,55 @@ namespace ClickGui
         }
     }
 
+    void onRender()
+    {
+        if (!ImGui::GetCurrentContext()) return;
+
+        // While the menu is open the game must stay in "mouse released" mode.
+        // Opening a chat or a pause overlay re-grabs it, which makes the camera
+        // jump around while the menu is up, so the state is re-applied here.
+        if (gOpenSelfPending)
+        {
+            gOpenSelfPending = false;
+            setOpen(true);
+        }
+
+        if (gOpen)
+        {
+            safe("released mouse", []() {
+                if (ClientInstance* ci = game())
+                    if (ci->getMouseGrabbed()) ci->releaseMouse();
+            });
+            ImGui::GetIO().MouseDrawCursor = true;
+        }
+
+        renderArrayList();
+
+        gAnim = Theme::approach(gAnim, gOpen ? 1.f : 0.f, gOpen ? 21.f : 26.f, frameTime());
+        if (gAnim < 0.005f)
+        {
+            gScroll = 0;
+            return;
+        }
+
+        // the wheel is read once per frame and handed to whichever style is up
+        const float wheel = ImGui::GetIO().MouseWheel;
+        gScroll = wheel > 0.f ? -1 : (wheel < 0.f ? 1 : 0);
+
+        if (gSettings.mStyle == Style::Dropdown)
+        {
+            const float anim = Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim));
+            ModernGui::onRender(anim, 0.94f + 0.06f * anim, gScroll, gSettings.mBlur, 1.f);
+            gScroll = 0;
+            return;
+        }
+
+        renderHorion(Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim)));
+    }
+
+    // The Horion style, defined below: one floating panel per category.
+    void renderHorion(float anim);
+
     // ----------------------------------------------------------------- render
     void renderArrayList()
     {
