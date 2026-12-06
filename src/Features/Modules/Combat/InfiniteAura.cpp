@@ -4,6 +4,7 @@
 #include <Features/Events/BaseTickEvent.hpp>
 #include <Features/Modules/Player/AntiBot.hpp>
 #include <SDK/Minecraft/Actor/Actor.hpp>
+#include <SDK/Minecraft/Actor/GameMode.hpp>
 #include <Utils/GameUtils/ActorUtils.hpp>
 
 //

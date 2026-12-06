@@ -4,6 +4,7 @@
 #include <Features/Events/BaseTickEvent.hpp>
 #include <Features/Events/RenderEvent.hpp>
 #include <SDK/Minecraft/Actor/Actor.hpp>
+#include <SDK/Minecraft/Actor/GameMode.hpp>
 #include <SDK/Minecraft/Actor/Components/ActorTypeComponent.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 #include <SDK/Minecraft/Inventory/Item.hpp>
