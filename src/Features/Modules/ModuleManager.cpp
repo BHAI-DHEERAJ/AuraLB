@@ -5,6 +5,8 @@
 #include <Features/Modules/ModuleManager.hpp>
 #include <Features/Events/ClientTickEvent.hpp>
 
+#include "Combat/Aimbot.hpp"
+#include "Combat/AutoArmor.hpp"
 #include "Combat/AutoClicker.hpp"
 #include "Combat/Criticals.hpp"
 #include "Combat/KillAura.hpp"
@@ -12,32 +14,50 @@
 #include "Combat/TriggerBot.hpp"
 
 #include "Movement/AirJump.hpp"
+#include "Movement/AntiVoid.hpp"
+#include "Movement/Bhop.hpp"
 #include "Movement/Fly.hpp"
+#include "Movement/HighJump.hpp"
 #include "Movement/NoFall.hpp"
+#include "Movement/NoWeb.hpp"
+#include "Movement/Spider.hpp"
 #include "Movement/Speed.hpp"
 #include "Movement/Sprint.hpp"
 #include "Movement/Step.hpp"
 #include "Movement/Velocity.hpp"
 
 #include "Player/AutoEat.hpp"
+#include "Player/AutoGapple.hpp"
 #include "Player/AutoRespawn.hpp"
+#include "Player/AutoSneak.hpp"
+#include "Player/AutoTotem.hpp"
+#include "Player/ChestStealer.hpp"
 #include "Player/NoHurtcam.hpp"
 #include "Player/NoSlow.hpp"
 
 #include "Visual/ESP.hpp"
 #include "Visual/FullBright.hpp"
+#include "Visual/Hud.hpp"
 #include "Visual/Nametags.hpp"
+#include "Visual/NoSwing.hpp"
+#include "Visual/Radar.hpp"
 #include "Visual/StorageESP.hpp"
 #include "Visual/Tracers.hpp"
 #include "Visual/Watermark.hpp"
+#include "Visual/Xray.hpp"
 
+#include "World/FastPlace.hpp"
+#include "World/InstaBreak.hpp"
 #include "World/Nuker.hpp"
 #include "World/Scaffold.hpp"
 #include "World/StashFinder.hpp"
+#include "World/Tower.hpp"
 
+#include "Misc/AntiAFK.hpp"
 #include "Misc/AutoTool.hpp"
 #include "Misc/ChatSuffix.hpp"
 #include "Misc/FakeLag.hpp"
+#include "Misc/Spammer.hpp"
 
 #include "spdlog/spdlog.h"
 
@@ -56,25 +76,36 @@ void ModuleManager::init()
 
 	// Combat
 	add(std::make_shared<KillAura>());
+	add(std::make_shared<Aimbot>());
 	add(std::make_shared<Reach>());
 	add(std::make_shared<AutoClicker>());
 	add(std::make_shared<TriggerBot>());
 	add(std::make_shared<Criticals>());
+	add(std::make_shared<AutoArmor>());
 
 	// Movement
 	add(std::make_shared<Fly>());
 	add(std::make_shared<AirJump>());
+	add(std::make_shared<Bhop>());
+	add(std::make_shared<HighJump>());
 	add(std::make_shared<Speed>());
 	add(std::make_shared<Sprint>());
 	add(std::make_shared<Step>());
 	add(std::make_shared<NoFall>());
 	add(std::make_shared<Velocity>());
+	add(std::make_shared<Spider>());
+	add(std::make_shared<NoWeb>());
+	add(std::make_shared<AntiVoid>());
 
 	// Player
 	add(std::make_shared<AutoEat>());
 	add(std::make_shared<NoSlow>());
 	add(std::make_shared<NoHurtcam>());
 	add(std::make_shared<AutoRespawn>());
+	add(std::make_shared<AutoGapple>());
+	add(std::make_shared<AutoTotem>());
+	add(std::make_shared<AutoSneak>());
+	add(std::make_shared<ChestStealer>());
 
 	// Visual
 	add(std::make_shared<ESP>());
@@ -83,16 +114,25 @@ void ModuleManager::init()
 	add(std::make_shared<Nametags>());
 	add(std::make_shared<StorageESP>());
 	add(std::make_shared<Watermark>());
+	add(std::make_shared<Hud>());
+	add(std::make_shared<Radar>());
+	add(std::make_shared<Xray>());
+	add(std::make_shared<NoSwing>());
 
 	// World
 	add(std::make_shared<Scaffold>());
 	add(std::make_shared<Nuker>());
 	add(std::make_shared<StashFinder>());
+	add(std::make_shared<Tower>());
+	add(std::make_shared<InstaBreak>());
+	add(std::make_shared<FastPlace>());
 
 	// Misc
 	add(std::make_shared<AutoTool>());
 	add(std::make_shared<ChatSuffix>());
 	add(std::make_shared<FakeLag>());
+	add(std::make_shared<Spammer>());
+	add(std::make_shared<AntiAFK>());
 
 	for (auto& module : mModules)
 	{
