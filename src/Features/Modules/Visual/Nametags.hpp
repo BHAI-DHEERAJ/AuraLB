@@ -1,0 +1,32 @@
+#pragma once
+// Nametags - replaces the vanilla nametags with a cleaner overlay.
+
+#include <Features/Modules/Module.hpp>
+#include <Features/Modules/Setting.hpp>
+
+#include <Features/Events/NametagRenderEvent.hpp>
+
+class Nametags : public ModuleBase<Nametags>
+{
+public:
+    BoolSetting mHealth = BoolSetting("Health", "Show the health of the actor", true);
+    BoolSetting mDistance = BoolSetting("Distance", "Show the distance to the actor", true);
+    BoolSetting mHideVanilla = BoolSetting("Hide Vanilla", "Cancel the game nametags while this is on", false);
+    NumberSetting mRange = NumberSetting("Range", "Maximum distance to draw", 48.f, 8.f, 128.f, 4.f);
+
+    Nametags() : ModuleBase<Nametags>("Nametags", "Better nametags", ModuleCategory::Visual, 0, false)
+    {
+        addSettings(&mHealth, &mDistance, &mHideVanilla, &mRange);
+        mNames = {{Lowercase, "nametags"},
+                  {LowercaseSpaced, "name tags"},
+                  {Normal, "Nametags"},
+                  {NormalSpaced, "Name Tags"}};
+    }
+
+    void onEnable() override;
+    void onDisable() override;
+    void onRender(class RenderEvent& event);
+    void onNametagRender(class NametagRenderEvent& event);
+
+    std::string getSettingDisplay() override { return std::to_string(static_cast<int>(mRange.mValue)) + " blocks"; }
+};

@@ -11,6 +11,7 @@
 #include "Combat/Reach.hpp"
 #include "Combat/TriggerBot.hpp"
 
+#include "Movement/AirJump.hpp"
 #include "Movement/Fly.hpp"
 #include "Movement/NoFall.hpp"
 #include "Movement/Speed.hpp"
@@ -20,10 +21,13 @@
 
 #include "Player/AutoEat.hpp"
 #include "Player/AutoRespawn.hpp"
+#include "Player/NoHurtcam.hpp"
 #include "Player/NoSlow.hpp"
 
 #include "Visual/ESP.hpp"
 #include "Visual/FullBright.hpp"
+#include "Visual/Nametags.hpp"
+#include "Visual/StorageESP.hpp"
 #include "Visual/Tracers.hpp"
 #include "Visual/Watermark.hpp"
 
@@ -59,6 +63,7 @@ void ModuleManager::init()
 
 	// Movement
 	add(std::make_shared<Fly>());
+	add(std::make_shared<AirJump>());
 	add(std::make_shared<Speed>());
 	add(std::make_shared<Sprint>());
 	add(std::make_shared<Step>());
@@ -68,12 +73,15 @@ void ModuleManager::init()
 	// Player
 	add(std::make_shared<AutoEat>());
 	add(std::make_shared<NoSlow>());
+	add(std::make_shared<NoHurtcam>());
 	add(std::make_shared<AutoRespawn>());
 
 	// Visual
 	add(std::make_shared<ESP>());
 	add(std::make_shared<Tracers>());
 	add(std::make_shared<FullBright>());
+	add(std::make_shared<Nametags>());
+	add(std::make_shared<StorageESP>());
 	add(std::make_shared<Watermark>());
 
 	// World
