@@ -934,3 +934,10 @@ namespace ClickGui
         if (gBindingModule >= 0) drawBindPopup(dl, font, bold);
     }
 
+    // ------------------------------------------------------------ preferences
+    void setStyleFromIndex(int index) { gSettings.mStyle = index == 1 ? Style::Horion : Style::Dropdown; }
+
+    int styleCount() { return 2; }
+
+    const char* styleName(int index) { return index == 1 ? "Horion" : "Dropdown"; }
+} // namespace ClickGui
