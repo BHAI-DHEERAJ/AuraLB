@@ -9,7 +9,7 @@
 #include <Utils/GameUtils/ChatUtils.hpp>
 #include <Utils/StringUtils.hpp>
 
-//#include "Features/Events/ChatEvent.hpp"
+#include "Features/Events/ChatEvent.hpp"
 #include "spdlog/spdlog.h"
 
 void CommandManager::init()
