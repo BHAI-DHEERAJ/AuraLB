@@ -42,7 +42,7 @@ public:
     // and clears the entries on unload.
     bool isChunkLoaded(ChunkPos const& pos)
     {
-        auto* source = hat::member_at<ChunkSource*>(this, OffsetProvider::BlockSource_mChunkSource);
+        auto* source = this->mChunkSource;
         if (!source) return false;
         const auto& storage = source->chunkStorage;
         const auto it = storage.find(pos);
