@@ -26,6 +26,7 @@
 #include <build_info.h>
 
 #include <Features/FeatureManager.hpp>
+#include <Features/GUI/ModernDropdown.hpp>
 #include <Features/GUI/Theme.hpp>
 #include <Features/Modules/Module.hpp>
 #include <Features/Modules/ModuleManager.hpp>
@@ -60,6 +61,7 @@ namespace ClickGui
         // (chat, inventory, a pause screen) the menu must not grab it on close,
         // otherwise closing the menu steals the cursor from that screen.
         bool gHadMouse = false;
+        int gScroll = 0; // one frame of wheel input, consumed by the dropdown
 
         bool gEditingText = false;
         std::string gEditBuffer;
@@ -531,6 +533,7 @@ namespace ClickGui
         gEditBuffer.clear();
         gRowAnim.clear();
         gExpandAnim.clear();
+        ModernGui::init();
     }
 
     void shutdown()
@@ -538,6 +541,7 @@ namespace ClickGui
         if (gOpen) setOpen(false);
         gRowAnim.clear();
         gExpandAnim.clear();
+        ModernGui::shutdown();
     }
 
     bool isOpen() { return gOpen; }
@@ -570,6 +574,7 @@ namespace ClickGui
             gBindingModule = -1;
             gEditingText = false;
             gEditingSetting = nullptr;
+            ModernGui::cancelBinding();
         }
         ImGui::GetIO().MouseDrawCursor = open;
     }
@@ -580,6 +585,29 @@ namespace ClickGui
     void onKey(int vk, bool down)
     {
         if (vk == 0) return;
+
+        // The dropdown style owns its own rows, binds and text input, so while
+        // it is active any key that is not the menu toggle belongs to it.
+        if (gSettings.mStyle == Style::Dropdown)
+        {
+            if (vk != gSettings.mKey)
+            {
+                if (gOpen || ModernGui::isBinding())
+                {
+                    if (ModernGui::onKey(vk, down)) return;
+                    if (gOpen && down && vk == VK_ESCAPE) setOpen(false);
+                }
+                return;
+            }
+
+            // A bind in progress swallows the menu key, otherwise the menu closes
+            // while the user is still choosing a key.
+            if (ModernGui::isBinding())
+            {
+                ModernGui::onKey(vk, down);
+                return;
+            }
+        }
 
         // text input for a StringSetting row takes priority over everything
         if (gEditingText && gEditingSetting)
@@ -698,6 +726,9 @@ namespace ClickGui
         }
     }
 
+    // The Horion style: one window, category strip on the left.
+    void renderHorion(float anim);
+
     void onRender()
     {
         if (!ImGui::GetCurrentContext()) return;
@@ -723,8 +754,29 @@ namespace ClickGui
         renderArrayList();
 
         gAnim = Theme::approach(gAnim, gOpen ? 1.f : 0.f, gOpen ? 21.f : 26.f, frameTime());
-        if (gAnim < 0.005f) return;
+        if (gAnim < 0.005f)
+        {
+            gScroll = 0;
+            return;
+        }
 
+        // the wheel is read once per frame and handed to whichever style is up
+        const float wheel = ImGui::GetIO().MouseWheel;
+        gScroll = wheel > 0.f ? -1 : (wheel < 0.f ? 1 : 0);
+
+        if (gSettings.mStyle == Style::Dropdown)
+        {
+            const float anim = Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim));
+            ModernGui::onRender(anim, 0.94f + 0.06f * anim, gScroll, gSettings.mBlur, 1.f);
+            gScroll = 0;
+            return;
+        }
+
+        renderHorion(Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim)));
+    }
+
+    void renderHorion(float anim)
+    {
         auto* mm = moduleManager();
         if (!mm) return;
 
@@ -743,7 +795,6 @@ namespace ClickGui
 
         const ImVec2 screen = screenSize();
         const ImVec2 mouse = ImGui::GetIO().MousePos;
-        const float anim = Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim));
 
         // no blur by default: Horion's gui is flat and the blur costs frames
         if (gSettings.mBlur > 0.01f)
@@ -882,4 +933,4 @@ namespace ClickGui
 
         if (gBindingModule >= 0) drawBindPopup(dl, font, bold);
     }
-} // namespace ClickGui
+

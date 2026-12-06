@@ -2,20 +2,20 @@
 //
 // ClickGui.hpp - the in-game menu.
 //
-// This is a port of Horion's click gui / tab gui look:
+// Two looks live behind this one namespace:
 //
-//   +--------+-----------------------------------------------+
-//   | Combat |  Aimbot                    [+]                |
-//   | Visual |  AutoArmor                                    |
-//   | Movem. |  KillAura                  [+]                |
-//   | Player |    Range        6.0        |=================| |
-//   | World  |    Players Only            [x]                |
-//   | Misc   |  Reach                                        |
-//   +--------+-----------------------------------------------+
+//   Dropdown (default)
+//       One rounded card per category laid out across the top of the screen,
+//       the Solstice / Tozic look. Cards drag by their header, scroll with the
+//       wheel, expand settings underneath a module, and use pill switches.
 //
-// One dark window, a tab strip on the left, a flat module list on the right.
-// Left click toggles a module, right click opens its settings, the little cross
-// in the corner is the same thing. The window is always kept inside the screen.
+//   Horion
+//       A single flat window with a category strip on the left and a plain
+//       module list on the right, the original port.
+//
+// Both share the same input handling: left click toggles, right click opens
+// settings, middle click binds, and the window is always kept inside the
+// screen.
 //
 // INSERT opens and closes it by default (configurable through gSettings.mKey).
 // While it is open the mouse is released and the game does not receive input.
@@ -28,13 +28,22 @@ class Setting;
 
 namespace ClickGui
 {
+    // Two menu looks. Dropdown is the default (Solstice style cards), Horion
+    // is the original flat single-window list kept as an option.
+    enum class Style
+    {
+        Dropdown,
+        Horion,
+    };
+
     struct Settings
     {
+        Style mStyle = Style::Dropdown;
         int mKey = VK_INSERT;    // menu toggle (Horion uses INSERT)
-        float mBlur = 0.f;       // background blur strength, off by default like Horion
+        float mBlur = 5.f;       // backdrop blur strength (dropdown style)
         float mScale = 1.f;      // interface scale
         bool mShowBinds = true;  // show the keybind of a module next to its name
-        bool mTooltips = true;   // show the module description at the bottom
+        bool mTooltips = true;   // show the module description of the hovered row
     };
 
     extern Settings gSettings;
@@ -52,6 +61,11 @@ namespace ClickGui
     // Called from WndProcHook for WM_KEYDOWN / WM_KEYUP.
     void onKey(int vk, bool down);
     void onRender();
+
+    // Menu look, persisted in the preferences (0 = dropdown, 1 = Horion).
+    void setStyleFromIndex(int index);
+    int styleCount();
+    const char* styleName(int index);
 
     // Renders the arraylist of enabled modules (drawn when the menu is closed).
     void renderArrayList();

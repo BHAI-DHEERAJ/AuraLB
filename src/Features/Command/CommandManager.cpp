@@ -4,6 +4,8 @@
 
 #include "CommandManager.hpp"
 
+#include "Commands/StyleCommand.hpp"
+
 #include <sstream>
 #include <Features/FeatureManager.hpp>
 #include <Utils/GameUtils/ChatUtils.hpp>
@@ -21,6 +23,8 @@ void CommandManager::init()
     //     #include "Commands/MyCommand.hpp"
     //     ADD_COMMAND(MyCommand);
     //
+    ADD_COMMAND(StyleCommand);
+
     // Look for any commands that have duplicate names
     for (size_t i = 0; i < mCommands.size(); i++)
     {

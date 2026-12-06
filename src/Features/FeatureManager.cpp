@@ -26,6 +26,7 @@ void FeatureManager::init()
     spdlog::info("initializing ClickGui");
     // the menu key comes from the preferences, INSERT unless it was changed
     if (AuraLB::Prefs && AuraLB::Prefs->mClickGuiKey != 0) ClickGui::gSettings.mKey = AuraLB::Prefs->mClickGuiKey;
+    if (AuraLB::Prefs) ClickGui::setStyleFromIndex(AuraLB::Prefs->mClickGuiStyle);
     ClickGui::init();
     Notifier::init();
 

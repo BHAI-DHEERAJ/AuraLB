@@ -11,6 +11,7 @@ struct Preferences
     bool mFallbackToD3D11 = false;
     bool mEnforceDebugging = false;
     int mClickGuiKey = VK_INSERT; // menu toggle key, INSERT by default
+    int mClickGuiStyle = 0;       // 0 = dropdown (Solstice), 1 = Horion list
     std::string mStreamerName = "discord.gg/stretch";
 };
 

@@ -51,6 +51,7 @@ std::shared_ptr<Preferences> PreferenceManager::load()
         prefs->mEnforceDebugging = j["EnforceDebugging"];
         prefs->mStreamerName = j["StreamerName"];
         if (j.contains("ClickGuiKey")) prefs->mClickGuiKey = j["ClickGuiKey"];
+        if (j.contains("ClickGuiStyle")) prefs->mClickGuiStyle = j["ClickGuiStyle"];
     }
     catch (const std::exception& e)
     {
@@ -85,6 +86,7 @@ void PreferenceManager::save(const std::shared_ptr<Preferences>& prefs)
         j["EnforceDebugging"] = prefs->mEnforceDebugging;
         j["StreamerName"] = prefs->mStreamerName;
         j["ClickGuiKey"] = prefs->mClickGuiKey;
+        j["ClickGuiStyle"] = prefs->mClickGuiStyle;
     } catch (std::exception& e)
     {
         spdlog::error("Error saving preferences: {}", e.what());
