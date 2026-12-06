@@ -128,7 +128,8 @@ void KeyHook::onKey(uint32_t key, bool isDown)
     mCurrentCancel = true;
     //auto oFunc = mDetour->getOriginal<&onKey>();
 
-    if (key == VK_END && isDown && ClientInstance::get()->getScreenName() != "chat_screen" && !ImGui::GetIO().WantCaptureKeyboard && !ImGui::GetIO().WantTextInput)
+    if (key == VK_END && isDown && ImGui::GetCurrentContext() && !ImGui::GetIO().WantCaptureKeyboard &&
+        !ImGui::GetIO().WantTextInput && !ClickGui::isOpen())
     {
         AuraLB::mRequestEject = true;
     }
@@ -140,22 +141,26 @@ void KeyHook::onKey(uint32_t key, bool isDown)
     EjectOverlay::onKey((int)key, isDown);
 
 
-    auto holder = nes::make_holder<KeyEvent>(key, isDown);
-    if (!gFeatureManager)
-    {
-        spdlog::critical("FeatureManager is null");
-    }
-    if (!gFeatureManager->mDispatcher)
-    {
-        spdlog::critical("Dispatcher is null");
-    }
-
-    gFeatureManager->mDispatcher->trigger<KeyEvent>(holder);
-
-    // The click gui consumes its own key events (toggle key, key binds and the
-    // text input of the search box) before anything else gets to see them.
+    // The click gui gets the key first: it owns the toggle key, the key binds
+    // and its own text input. While it is open the game receives nothing.
     ClickGui::onKey((int)key, isDown);
     if (ClickGui::isOpen() || ClickGui::isBindingKey()) return;
+
+    if (!gFeatureManager || !gFeatureManager->mDispatcher)
+    {
+        spdlog::critical("FeatureManager or Dispatcher is null");
+        return;
+    }
+
+    auto holder = nes::make_holder<KeyEvent>(key, isDown);
+    try
+    {
+        gFeatureManager->mDispatcher->trigger<KeyEvent>(holder);
+    }
+    catch (...)
+    {
+        spdlog::error("[KeyHook] a KeyEvent listener threw");
+    }
 
     if (holder->mCancelled) return;
 
@@ -193,12 +198,27 @@ void KeyHook::onKey(uint32_t key, bool isDown)
     //oFunc(key, isDown);
     mCurrentCancel = false;
 
-    // Look for modules
+    // The menu key belongs to the menu, never to a module bind.
+    if (key == ClickGui::gSettings.mKey) return;
+
+    // Look for modules. The binds only fire while the game has the keyboard,
+    // otherwise typing a message in chat would toggle half the client.
+    if (!gFeatureManager->mModuleManager) return;
+
+    bool grabbed = false;
+    try
+    {
+        if (auto* ci = ClientInstance::get()) grabbed = ci->getMouseGrabbed();
+    }
+    catch (...)
+    {
+        return;
+    }
+    if (!grabbed) return;
+
     for (auto& module : gFeatureManager->mModuleManager->getModules())
     {
-        if (ClientInstance::get()->getMouseGrabbed()) continue;
-        if (ClientInstance::get()->getScreenName() == "chat_screen") continue;
-
+        if (!module) continue;
         if (module->mKey == key)
         {
             if (module->mEnableWhileHeld)

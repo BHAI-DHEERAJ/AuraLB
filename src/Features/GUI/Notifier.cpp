@@ -116,6 +116,12 @@ namespace Notifier
     {
         std::lock_guard<std::mutex> lock(gMutex);
 
+        // Nothing is queued before the interface has drawn a frame: the render
+        // path is where the font atlas gets built, and a toast measured with a
+        // missing font is what produced the oversized dark boxes.
+        if (!ImGui::GetCurrentContext()) return;
+        if (ImGui::GetIO().Fonts == nullptr || ImGui::GetIO().Fonts->Fonts.empty()) return;
+
         // the same message twice in a row only refreshes the existing toast
         for (auto& toast : gToasts)
         {

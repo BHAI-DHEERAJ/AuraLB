@@ -54,6 +54,13 @@ namespace ClickGui
         ImVec2 gWindowPos{};
         bool gHasPosition = false;
 
+        bool gMenuKeyHeld = false;  // key auto-repeat must not spam the toggle
+        bool gOpenSelfPending = false; // open requested before the ui was ready
+        // Whether the game had the mouse when the menu opened. If it did not
+        // (chat, inventory, a pause screen) the menu must not grab it on close,
+        // otherwise closing the menu steals the cursor from that screen.
+        bool gHadMouse = false;
+
         bool gEditingText = false;
         std::string gEditBuffer;
         Setting* gEditingSetting = nullptr;
@@ -85,10 +92,45 @@ namespace ClickGui
         inline constexpr ImU32 kAccent = IM_COL32(124, 92, 255, 255);
         inline constexpr ImU32 kOn = IM_COL32(85, 200, 130, 255);
 
+        // -------------------------------------------------------------- safety
+        // Every entry point here is reached from the window procedure, before
+        // the game has finished booting. ClientInstance itself is cached in a
+        // static, so it can be non-null while its members are not ready yet.
+        // Nothing in this file may touch the game without going through this,
+        // and every use is wrapped in a try/catch so a bad pointer inside the
+        // sdk reports itself in the console instead of ending the process with
+        // an access violation and no information.
+        ClientInstance* game()
+        {
+            __try
+            {
+                ClientInstance* ci = ClientInstance::get();
+                if (ci && ci->getGuiData()) return ci;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                return nullptr;
+            }
+            return nullptr;
+        }
+
+        template <typename F>
+        void safe(const char* what, F&& fn)
+        {
+            __try
+            {
+                fn();
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                spdlog::error("[ClickGui] {} raised an access violation", what);
+            }
+        }
+
         // ------------------------------------------------------------ helpers
         ImVec2 screenSize()
         {
-            if (auto* ci = ClientInstance::get())
+            if (ClientInstance* ci = game())
                 if (auto* gui = ci->getGuiData())
                     return ImVec2(gui->mResolution.x, gui->mResolution.y);
             return ImGui::GetIO().DisplaySize;
@@ -481,6 +523,7 @@ namespace ClickGui
         gAnim = 0.f;
         gCategory = 0;
         gBindingModule = -1;
+        gMenuKeyHeld = false;
         gDragging = false;
         gHasPosition = false;
         gEditingText = false;
@@ -504,21 +547,24 @@ namespace ClickGui
     {
         if (open == gOpen) return;
         gOpen = open;
-        if (auto* ci = ClientInstance::get())
-        {
-            if (open)
+        safe("setOpen", [open]() {
+            if (ClientInstance* ci = game())
             {
-                // the cursor is released in a loop below as well, the game
-                // re-grabs it whenever a screen changes
-                ci->setDisableInput(true);
-                ci->releaseMouse();
+                if (open)
+                {
+                    // the cursor is released every frame below as well, the game
+                    // re-grabs it whenever a screen changes
+                    gHadMouse = ci->getMouseGrabbed();
+                    ci->setDisableInput(true);
+                    ci->releaseMouse();
+                }
+                else
+                {
+                    ci->setDisableInput(false);
+                    if (gHadMouse) ci->grabMouse();
+                }
             }
-            else
-            {
-                ci->setDisableInput(false);
-                ci->grabMouse();
-            }
-        }
+        });
         if (!open)
         {
             gBindingModule = -1;
@@ -584,13 +630,25 @@ namespace ClickGui
             return;
         }
 
-        if (!down) return;
-
+        // The window procedure sends a key down every time the key repeats, so
+        // the toggle key is edge triggered instead of level triggered.
         if (vk == gSettings.mKey)
         {
-            toggle();
+            if (down && !gMenuKeyHeld)
+            {
+                // The window procedure runs before the present hook has ever
+                // drawn a frame on a fresh injection, and setOpen() needs the
+                // gui resolution, so the first press only schedules the open.
+                if (ImGui::GetCurrentContext() && ImGui::GetIO().DisplaySize.x > 0.f) toggle();
+                else gOpenSelfPending = gOpen = true;
+            }
+            gMenuKeyHeld = down;
             return;
         }
+        gMenuKeyHeld = false;
+
+        if (!down) return;
+
         if (!gOpen) return;
 
         if (vk == VK_ESCAPE)
@@ -647,13 +705,19 @@ namespace ClickGui
         // While the menu is open the game must stay in "mouse released" mode.
         // Opening a chat or a pause overlay re-grabs it, which makes the camera
         // jump around while the menu is up, so the state is re-applied here.
+        if (gOpenSelfPending)
+        {
+            gOpenSelfPending = false;
+            setOpen(true);
+        }
+
         if (gOpen)
         {
-            if (auto* ci = ClientInstance::get())
-            {
-                if (ci->getMouseGrabbed()) ci->releaseMouse();
-                ImGui::GetIO().MouseDrawCursor = true;
-            }
+            safe("released mouse", []() {
+                if (ClientInstance* ci = game())
+                    if (ci->getMouseGrabbed()) ci->releaseMouse();
+            });
+            ImGui::GetIO().MouseDrawCursor = true;
         }
 
         renderArrayList();
@@ -668,9 +732,14 @@ namespace ClickGui
         ImFont* font = pickFont(false);
         ImFont* bold = pickFont(true);
         if (!bold) bold = font;
-        // no atlas yet (the first frames after injection): draw nothing rather
-        // than measuring text with a font that is still being loaded
-        if (!font || font->ContainerAtlas == nullptr) return;
+        // No usable atlas (the first frames after injection): draw nothing and
+        // open the menu on the next frame instead, rather than measuring text
+        // with a font that is still being loaded.
+        if (!font || font->ContainerAtlas == nullptr)
+        {
+            gOpenSelfPending = false;
+            return;
+        }
 
         const ImVec2 screen = screenSize();
         const ImVec2 mouse = ImGui::GetIO().MousePos;
@@ -786,8 +855,8 @@ namespace ClickGui
                     else if (hovered)
                     {
                         mod->toggle();
-                        if (auto* ci = ClientInstance::get())
-                            ci->playUi("random.click", 0.6f, mod->mWantedState ? 1.6f : 1.1f);
+                        if (ClientInstance* ci = game())
+                            safe("click sound", [ci, mod]() { ci->playUi("random.click", 0.6f, mod->mWantedState ? 1.6f : 1.1f); });
                     }
                 }
                 if (hovered && ImGui::IsMouseClicked(1)) gBindingModule = moduleIndex(mod.get());
