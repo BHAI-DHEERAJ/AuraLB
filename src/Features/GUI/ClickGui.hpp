@@ -2,10 +2,23 @@
 //
 // ClickGui.hpp - the in-game menu.
 //
-// The menu is opened and closed with a key (shift by default) and is drawn on
-// top of the game with the ImGui background draw list. It is not a Module, it
-// lives next to the ModuleManager so that it can be opened even when no module
-// is enabled.
+// This is a port of Horion's click gui / tab gui look:
+//
+//   +--------+-----------------------------------------------+
+//   | Combat |  Aimbot                    [+]                |
+//   | Visual |  AutoArmor                                    |
+//   | Movem. |  KillAura                  [+]                |
+//   | Player |    Range        6.0        |=================| |
+//   | World  |    Players Only            [x]                |
+//   | Misc   |  Reach                                        |
+//   +--------+-----------------------------------------------+
+//
+// One dark window, a tab strip on the left, a flat module list on the right.
+// Left click toggles a module, right click opens its settings, the little cross
+// in the corner is the same thing. The window is always kept inside the screen.
+//
+// INSERT opens and closes it by default (configurable through gSettings.mKey).
+// While it is open the mouse is released and the game does not receive input.
 //
 
 #include <string>
@@ -17,10 +30,11 @@ namespace ClickGui
 {
     struct Settings
     {
-        int mKey = VK_SHIFT;     // menu toggle
-        float mBlur = 4.f;       // background blur strength
+        int mKey = VK_INSERT;    // menu toggle (Horion uses INSERT)
+        float mBlur = 0.f;       // background blur strength, off by default like Horion
         float mScale = 1.f;      // interface scale
-        bool mShowBinds = true;  // show the keybind chips in the module rows
+        bool mShowBinds = true;  // show the keybind of a module next to its name
+        bool mTooltips = true;   // show the module description at the bottom
     };
 
     extern Settings gSettings;

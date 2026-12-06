@@ -442,6 +442,11 @@ void ModuleManager::deserialize(const nlohmann::json& j, bool showMessages)
 									if (showMessages) ChatUtils::displayClientMessage("§cInvalid enum value for setting §6" + settingName + "§c in module §6" + name + "§c.");
 								}
 							}
+							else if (set->mType == SettingType::String)
+							{
+								auto* stringSetting = static_cast<StringSetting*>(set);
+								stringSetting->mValue = settingValue["stringValue"];
+							}
 							else if (set->mType == SettingType::Color)
 							{
 								auto* colorSetting = static_cast<ColorSetting*>(set);

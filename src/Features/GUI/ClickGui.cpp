@@ -1,22 +1,16 @@
 //
-// ClickGui.cpp - the in-game menu.
+// ClickGui.cpp - the in-game menu, laid out like Horion's click gui.
 //
-// Layout (the whole window is scaled around its own centre while it animates):
+// The whole thing is hand drawn on the ImGui background draw list (no widgets),
+// so it renders on top of the game with the same crisp text the rest of the
+// client uses. Every frame does three things:
 //
-//   +------------+--------------------------------------------------+
-//   |  auralb    |  Combat                             search box   |
-//   |            |  +----------------+  +----------------+        |
-//   |  Combat    |  | KillAura   (o) |  | Reach      (o) |        |
-//   |  Movement  |  | strafe        |  |               |        |
-//   |  Player    |  +----------------+  +----------------+        |
-//   |  Visual    |                                                  |
-//   |  World     |                                                  |
-//   |  Misc      |                                                  |
-//   |  Config    |                                                  |
-//   +------------+--------------------------------------------------+
+//   1. update the open/close animation and the tab + row hover animations
+//   2. work out the geometry of the window (always clamped inside the screen)
+//   3. draw it, then handle clicks
 //
-// Shift opens and closes it by default (configurable through gSettings.mKey).
-// While it is open the mouse is released and the game does not receive input.
+// Clicks are resolved after drawing so the rows that were drawn this frame are
+// the rows that react, which matters while the window is animating.
 //
 
 #include <imgui_internal.h>
@@ -24,12 +18,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <map>
+#include <string>
 #include <vector>
 
 #include <build_info.h>
 
-#include <AuraLB.hpp>
 #include <Features/FeatureManager.hpp>
 #include <Features/GUI/Theme.hpp>
 #include <Features/Modules/Module.hpp>
@@ -38,9 +33,6 @@
 #include <SDK/Minecraft/ClientInstance.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
 #include <Utils/FontHelper.hpp>
-#include <Utils/Keyboard.hpp>
-#include <Utils/MiscUtils/D2D.hpp>
-#include <Utils/MiscUtils/ImRenderUtils.hpp>
 #include <Utils/MiscUtils/MathUtils.hpp>
 
 namespace ClickGui
@@ -49,9 +41,10 @@ namespace ClickGui
 
     namespace
     {
-        // ---------------------------------------------------------------- state
+        // ------------------------------------------------------------- state
         bool gOpen = false;
         float gAnim = 0.f; // 0 closed .. 1 open
+
         int gCategory = 0;
         int gBindingModule = -1; // index into the module list
 
@@ -62,21 +55,37 @@ namespace ClickGui
         bool gHasPosition = false;
 
         bool gEditingText = false;
-        char gSearch[64] = {};
+        std::string gEditBuffer;
+        Setting* gEditingSetting = nullptr;
 
-        std::map<std::string, float> gRowAnim;     // module card highlight
-        std::map<std::string, float> gExpandAnim;  // settings panel height
-        std::map<std::string, float> gToggleAnim;  // switches
+        std::map<std::string, float> gRowAnim;    // per row hover
+        std::map<std::string, float> gExpandAnim; // per module settings height
 
-        constexpr float kSidebarW = 172.f;
-        constexpr float kHeaderH = 64.f;
-        constexpr float kRowH = 48.f;
-        constexpr float kGap = 10.f;
-        constexpr float kPad = 18.f;
-        constexpr int kColumns = 2;
-        constexpr int kCategoryCount = 6;
+        // Horion's gui is compact: 12px rows, 1px padding, flat colours.
+        constexpr float kRowH = 16.f;
+        constexpr float kTabW = 92.f;
+        constexpr float kPad = 6.f;
+        constexpr float kTitleH = 20.f;
+        constexpr float kTextSize = 12.f;
+        constexpr float kSmallText = 11.f;
 
-        // -------------------------------------------------------------- helpers
+        // ------------------------------------------------------------ palette
+        // Deliberately flat, like Horion: one dark background, slightly lighter
+        // rows, and the accent only for the enabled state.
+        inline constexpr ImU32 kBackground = IM_COL32(12, 12, 12, 255);
+        inline constexpr ImU32 kTabStrip = IM_COL32(8, 8, 8, 255);
+        inline constexpr ImU32 kRow = IM_COL32(24, 24, 24, 255);
+        inline constexpr ImU32 kRowAlt = IM_COL32(20, 20, 20, 255);
+        inline constexpr ImU32 kRowHover = IM_COL32(36, 36, 36, 255);
+        inline constexpr ImU32 kRowOn = IM_COL32(30, 30, 30, 255);
+        inline constexpr ImU32 kBorder = IM_COL32(48, 48, 48, 255);
+        inline constexpr ImU32 kText = IM_COL32(232, 232, 232, 255);
+        inline constexpr ImU32 kTextDim = IM_COL32(160, 160, 160, 255);
+        inline constexpr ImU32 kTextFaint = IM_COL32(110, 110, 110, 255);
+        inline constexpr ImU32 kAccent = IM_COL32(124, 92, 255, 255);
+        inline constexpr ImU32 kOn = IM_COL32(85, 200, 130, 255);
+
+        // ------------------------------------------------------------ helpers
         ImVec2 screenSize()
         {
             if (auto* ci = ClientInstance::get())
@@ -87,13 +96,15 @@ namespace ClickGui
 
         float frameTime() { return ImGui::GetIO().DeltaTime; }
 
-        bool pointIn(const ImVec4& r, const ImVec2& p) { return p.x >= r.x && p.y >= r.y && p.x <= r.z && p.y <= r.w; }
-        bool mouseIn(const ImVec4& r) { return pointIn(r, ImGui::GetIO().MousePos); }
+        bool mouseIn(const ImVec4& r)
+        {
+            const ImVec2 p = ImGui::GetIO().MousePos;
+            return p.x >= r.x && p.y >= r.y && p.x <= r.z && p.y <= r.w;
+        }
 
         std::string toLower(std::string s)
         {
-            std::transform(s.begin(), s.end(), s.begin(),
-                           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             return s;
         }
 
@@ -116,21 +127,15 @@ namespace ClickGui
             case VK_DELETE: return "DEL";
             case VK_HOME: return "HOME";
             case VK_END: return "END";
-            case VK_PRIOR: return "PGUP";
-            case VK_NEXT: return "PGDN";
             case VK_UP: return "UP";
             case VK_DOWN: return "DOWN";
             case VK_LEFT: return "LEFT";
             case VK_RIGHT: return "RIGHT";
-            case VK_OEM_3: return "~";
-            case VK_OEM_MINUS: return "-";
-            case VK_OEM_PLUS: return "=";
             default: break;
             }
             if (vk >= VK_F1 && vk <= VK_F24) return "F" + std::to_string(vk - VK_F1 + 1);
             if (vk >= '0' && vk <= '9') return std::string(1, static_cast<char>(vk));
             if (vk >= 'A' && vk <= 'Z') return std::string(1, static_cast<char>(vk));
-            if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) return "NUM" + std::to_string(vk - VK_NUMPAD0);
             return "K" + std::to_string(vk);
         }
 
@@ -138,21 +143,6 @@ namespace ClickGui
         {
             if (!gFeatureManager || !gFeatureManager->mModuleManager) return nullptr;
             return gFeatureManager->mModuleManager.get();
-        }
-
-        std::vector<std::shared_ptr<Module>> visibleModules(bool filtered = true)
-        {
-            std::vector<std::shared_ptr<Module>> out;
-            auto* mm = moduleManager();
-            if (!mm) return out;
-            const std::string filter = filtered ? toLower(std::string(gSearch)) : std::string();
-            for (auto& mod : mm->getModules())
-            {
-                if (!mod || mod->mHidden) continue;
-                if (!filter.empty() && toLower(mod->mName).find(filter) == std::string::npos) continue;
-                out.push_back(mod);
-            }
-            return out;
         }
 
         int moduleIndex(Module* mod)
@@ -165,6 +155,20 @@ namespace ClickGui
             return -1;
         }
 
+        std::vector<std::shared_ptr<Module>> categoryModules()
+        {
+            std::vector<std::shared_ptr<Module>> out;
+            auto* mm = moduleManager();
+            if (!mm) return out;
+            for (auto& mod : mm->getModules())
+            {
+                if (!mod || mod->mHidden) continue;
+                if (static_cast<int>(mod->mCategory) != gCategory) continue;
+                out.push_back(mod);
+            }
+            return out;
+        }
+
         ImFont* pickFont(bool bold)
         {
             ImFont* f = FontHelper::getFont(false, bold, true);
@@ -174,325 +178,299 @@ namespace ClickGui
             return f;
         }
 
-        int countEnabled(int category)
-        {
-            int on = 0;
-            if (auto* mm = moduleManager())
-                for (auto& m : mm->getModules())
-                    if (m && static_cast<int>(m->mCategory) == category && m->mWantedState) ++on;
-            return on;
-        }
-
         float settingsHeight(const Module* mod)
         {
             if (!mod->showSettings) return 0.f;
-            float h = 6.f;
+            float h = 0.f;
             for (const auto* s : mod->mSettings)
             {
                 if (!s) continue;
-                h += 27.f;
-                if (s->mType == SettingType::Enum)
-                    h += 21.f * static_cast<float>(reinterpret_cast<const EnumSetting*>(s)->mValues.size());
+                h += kRowH;
+                if (s->mType == SettingType::Enum && s->enumExtended)
+                    h += kRowH * static_cast<float>(reinterpret_cast<const EnumSetting*>(s)->mValues.size());
             }
             return h;
         }
 
-        // ------------------------------------------------------------ settings
-        void drawSetting(ImDrawList* dl, ImFont* font, Module* mod, Setting* setting, const ImVec4& row)
+        // -------------------------------------------------------------- input
+        // The key that opens the menu, as reference for "no bind".
+        bool isMenuKey(int vk) { return vk == gSettings.mKey; }
+
+        // ------------------------------------------------------------- drawing
+        void drawCross(ImDrawList* dl, ImVec2 center, float size, ImU32 col, bool plus)
         {
-            const float rowH = 27.f;
-            const ImVec2 mouse = ImGui::GetIO().MousePos;
+            // Horion marks "has settings" with a plus and "open" with a minus
+            dl->AddLine(ImVec2(center.x - size, center.y), ImVec2(center.x + size, center.y), col, 1.4f);
+            if (plus) dl->AddLine(ImVec2(center.x, center.y - size), ImVec2(center.x, center.y + size), col, 1.4f);
+        }
+
+        void drawCheckbox(ImDrawList* dl, const ImVec4& box, bool on, bool hovered)
+        {
+            dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), hovered ? kText : kTextDim, 1.f);
+            if (!on) return;
+            const ImVec4 inner(box.x + 2.f, box.y + 2.f, box.z - 2.f, box.w - 2.f);
+            dl->AddRectFilled(ImVec2(inner.x, inner.y), ImVec2(inner.z, inner.w), kAccent, 1.f);
+        }
+
+        // Returns the height used, so the caller can advance the cursor.
+        float drawSetting(ImDrawList* dl, ImFont* font, Module* mod, Setting* setting, float x, float y, float w)
+        {
+            const ImVec4 row(x, y, x + w, y + kRowH);
+            const bool hovered = mouseIn(row);
             const std::string id = mod->mName + "." + setting->mName;
+            ImGui::PushID(setting->mName.c_str());
 
             switch (setting->mType)
             {
             case SettingType::Bool:
             {
                 auto* b = reinterpret_cast<BoolSetting*>(setting);
-                const bool hovered = mouseIn(row);
-                Theme::text(dl, font, 13.f, ImVec2(row.x + 4.f, row.y + 5.f),
-                            hovered ? Theme::ColText : Theme::ColTextDim, setting->mName);
-                float& a = gToggleAnim[id];
-                a = Theme::approach(a, b->mValue ? 1.f : 0.f, 15.f, frameTime());
-                Theme::pill(dl, ImVec2(row.z - 20.f, row.y + rowH * 0.5f), 30.f, 15.f, a, hovered);
+                const ImVec4 box(x + w - kRowH + 3.f, y + 3.f, x + w - 3.f, y + kRowH - 3.f);
                 if (hovered && ImGui::IsMouseClicked(0)) b->mValue = !b->mValue;
+                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                drawCheckbox(dl, box, b->mValue, hovered);
                 break;
             }
             case SettingType::Number:
             {
                 auto* n = reinterpret_cast<NumberSetting*>(setting);
                 const float range = n->mMax - n->mMin;
-                const float t = range <= 0.f ? 0.f : MathUtils::clamp((n->mValue - n->mMin) / range, 0.f, 1.f);
-                const ImVec4 track = ImVec4(row.x + 4.f, row.y + 21.f, row.z - 4.f, row.y + 25.f);
-                const bool hovered = mouseIn(ImVec4(row.x, row.y, row.z, row.y + rowH));
+                const float t = range <= 0.f ? 0.f : std::clamp((n->mValue - n->mMin) / range, 0.f, 1.f);
+
+                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+
+                // value on the right, Horion prints it in brackets
+                char value[32];
+                snprintf(value, sizeof(value), "%.2f", n->mValue);
+                std::string vs(value);
+                while (vs.size() > 2 && vs.back() == '0') vs.pop_back();
+                if (!vs.empty() && vs.back() == '.') vs.pop_back();
+                const ImVec2 vsize = Theme::textSize(font, kSmallText, vs);
+                Theme::text(dl, font, kSmallText, ImVec2(x + w - 6.f - vsize.x, y + 1.f), kTextFaint, vs);
+
+                const ImVec4 track(x + 14.f, y + kRowH - 5.f, x + w - 6.f, y + kRowH - 3.f);
+                dl->AddRectFilled(ImVec2(track.x, track.y), ImVec2(track.z, track.w), IM_COL32(40, 40, 40, 255), 1.f);
+                dl->AddRectFilled(ImVec2(track.x, track.y), ImVec2(track.x + (track.z - track.x) * t, track.w), kAccent, 1.f);
 
                 if (hovered && ImGui::IsMouseDown(0) && !gDragging)
                 {
-                    const float nt = (mouse.x - track.x) / std::max(1.f, track.z - track.x);
-                    float nv = n->mMin + range * Theme::clamp01(nt);
+                    const float nt = std::clamp((ImGui::GetIO().MousePos.x - track.x) / std::max(1.f, track.z - track.x), 0.f, 1.f);
+                    float nv = n->mMin + range * nt;
                     if (n->mStep > 0.f) nv = std::round(nv / n->mStep) * n->mStep;
-                    n->mValue = MathUtils::clamp(nv, n->mMin, n->mMax);
+                    n->mValue = std::clamp(nv, n->mMin, n->mMax);
                 }
-
-                Theme::text(dl, font, 13.f, ImVec2(row.x + 4.f, row.y + 2.f),
-                            hovered ? Theme::ColText : Theme::ColTextDim, setting->mName);
-                std::string value = std::to_string(std::round(n->mValue * 100.f) / 100.f);
-                if (value.size() > 6) value = value.substr(0, 6);
-                Theme::text(dl, font, 12.f,
-                            ImVec2(row.z - 4.f - Theme::textSize(font, 12.f, value).x, row.y + 3.f),
-                            Theme::ColTextFaint, value);
-                Theme::slider(dl, track, t, hovered, hovered && ImGui::IsMouseDown(0));
                 break;
             }
             case SettingType::Enum:
             {
                 auto* e = reinterpret_cast<EnumSetting*>(setting);
-                float& anim = gToggleAnim[id + ".open"];
-                anim = Theme::approach(anim, setting->enumExtended ? 1.f : 0.f, 16.f, frameTime());
+                const int idx = e->mValues.empty() ? -1 : std::clamp(e->mValue, 0, static_cast<int>(e->mValues.size()) - 1);
+                const std::string current = idx >= 0 ? e->mValues[idx] : "?";
 
-                const bool hovered = mouseIn(row);
-                Theme::text(dl, font, 13.f, ImVec2(row.x + 4.f, row.y + 5.f),
-                            hovered ? Theme::ColText : Theme::ColTextDim, setting->mName);
-                const int idx = e->mValues.empty()
-                                    ? -1
-                                    : MathUtils::clamp(e->mValue, 0, static_cast<int>(e->mValues.size()) - 1);
-                const std::string current = idx >= 0 ? e->mValues[idx] : "";
-                const ImVec2 cs = Theme::textSize(font, 12.f, current);
-                Theme::text(dl, font, 12.f, ImVec2(row.z - 22.f - cs.x, row.y + 6.f), Theme::ColTextFaint, current);
-                Theme::chevron(dl, ImVec2(row.z - 12.f, row.y + rowH * 0.5f), 4.f, anim, Theme::ColTextFaint);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                const ImVec2 csize = Theme::textSize(font, kSmallText, current);
+                Theme::text(dl, font, kSmallText, ImVec2(x + w - 20.f - csize.x, y + 1.f), kTextFaint, current);
+                drawCross(dl, ImVec2(x + w - 9.f, y + kRowH * 0.5f), 3.6f, hovered ? kText : kTextDim,
+                          !setting->enumExtended);
+
                 if (hovered && ImGui::IsMouseClicked(0)) setting->enumExtended = !setting->enumExtended;
 
+                float used = kRowH;
                 if (setting->enumExtended)
                 {
-                    float y = row.y + rowH;
                     for (int i = 0; i < static_cast<int>(e->mValues.size()); ++i)
                     {
-                        const ImVec4 opt = ImVec4(row.x + 12.f, y, row.z - 4.f, y + 21.f);
+                        const ImVec4 opt(x + 14.f, y + used, x + w, y + used + kRowH);
                         const bool sel = e->mValue == i;
                         const bool oHover = mouseIn(opt);
-                        if (sel || oHover) Theme::rect(dl, opt, sel ? Theme::ColCardOn : Theme::ColCardHover, 5.f);
-                        Theme::text(dl, font, 12.f, ImVec2(opt.x + 8.f, opt.y + 4.f),
-                                    sel ? Theme::accent(0.25f) : (oHover ? Theme::ColText : Theme::ColTextFaint),
+                        if (sel || oHover)
+                            dl->AddRectFilled(ImVec2(opt.x - 4.f, opt.y), ImVec2(opt.z, opt.w), oHover ? kRowHover : kRowOn, 0.f);
+                        Theme::text(dl, font, kSmallText, ImVec2(opt.x + 6.f, opt.y + 1.f), sel ? kAccent : (oHover ? kText : kTextFaint),
                                     e->mValues[i]);
                         if (oHover && ImGui::IsMouseClicked(0))
                         {
                             e->mValue = i;
                             setting->enumExtended = false;
                         }
-                        y += 21.f;
+                        used += kRowH;
                     }
                 }
-                break;
+                ImGui::PopID();
+                return used;
             }
             case SettingType::Color:
             {
                 auto* c = reinterpret_cast<ColorSetting*>(setting);
-                const bool hovered = mouseIn(row);
-                Theme::text(dl, font, 13.f, ImVec2(row.x + 4.f, row.y + 5.f),
-                            hovered ? Theme::ColText : Theme::ColTextDim, setting->mName);
-                const ImVec4 sw = ImVec4(row.z - 34.f, row.y + 6.f, row.z - 4.f, row.y + 21.f);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                const ImVec4 sw(x + w - 26.f, y + 3.f, x + w - 6.f, y + kRowH - 3.f);
                 dl->AddRectFilled(ImVec2(sw.x, sw.y), ImVec2(sw.z, sw.w),
-                                  IM_COL32(static_cast<int>(c->mValue[0] * 255.f),
-                                           static_cast<int>(c->mValue[1] * 255.f),
-                                           static_cast<int>(c->mValue[2] * 255.f),
-                                           static_cast<int>(c->mValue[3] * 255.f)),
-                                  4.f);
-                Theme::stroke(dl, sw, Theme::ColStroke, 4.f);
+                                  IM_COL32(static_cast<int>(c->mValue[0] * 255.f), static_cast<int>(c->mValue[1] * 255.f),
+                                           static_cast<int>(c->mValue[2] * 255.f), static_cast<int>(c->mValue[3] * 255.f)));
+                dl->AddRect(ImVec2(sw.x, sw.y), ImVec2(sw.z, sw.w), kBorder);
                 break;
             }
-            default:
+            case SettingType::String:
+            {
+                auto* str = reinterpret_cast<StringSetting*>(setting);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+
+                const ImVec4 field(x + 14.f, y + 2.f, x + w - 6.f, y + kRowH - 2.f);
+                const bool editing = gEditingSetting == setting && gEditingText;
+                dl->AddRectFilled(ImVec2(field.x, field.y), ImVec2(field.z, field.w), IM_COL32(16, 16, 16, 255), 1.f);
+                dl->AddRect(ImVec2(field.x, field.y), ImVec2(field.z, field.w), editing ? kAccent : kBorder, 1.f);
+
+                // the name is drawn inside the field while it is empty
+                const std::string shown = editing ? gEditBuffer : str->mValue;
+                if (shown.empty() && !editing)
+                    Theme::text(dl, font, kSmallText, ImVec2(field.x + 4.f, field.y + 1.f), kTextFaint, "<empty>");
+                else
+                    Theme::text(dl, font, kSmallText, ImVec2(field.x + 4.f, field.y + 1.f), kText, shown);
+
+                if (editing && std::fmod(ImGui::GetTime(), 1.f) < 0.55f)
+                {
+                    const float cx = field.x + 4.f + Theme::textSize(font, kSmallText, shown).x + 1.f;
+                    dl->AddLine(ImVec2(cx, field.y + 2.f), ImVec2(cx, field.w - 2.f), kText);
+                }
+
+                if (hovered && ImGui::IsMouseClicked(0) && !editing)
+                {
+                    gEditingText = true;
+                    gEditingSetting = setting;
+                    gEditBuffer = str->mValue;
+                }
                 break;
             }
+            }
+            ImGui::PopID();
+            return kRowH;
         }
 
-        // --------------------------------------------------------------- cards
-        void drawModule(ImDrawList* dl, ImFont* font, ImFont* bold, Module* mod, float x, float y, float w,
-                        float& outHeight)
+        // Draws one module row (and its settings). Returns the total height.
+        float drawModule(ImDrawList* dl, ImFont* font, ImFont* bold, Module* mod, float x, float y, float w,
+                         bool lastInList)
         {
-            const ImVec2 mouse = ImGui::GetIO().MousePos;
-            const ImVec4 card = ImVec4(x, y, x + w, y + kRowH);
-            const bool hovered = mouseIn(card) && !gDragging;
-            const bool enabled = mod->mWantedState;
-            const std::string& name = mod->mName;
+            const ImVec4 row(x, y, x + w, y + kRowH);
+            const bool hovered = mouseIn(row) && !gDragging;
+            const bool on = mod->mWantedState;
 
-            float& rowAnim = gRowAnim[name];
-            rowAnim = Theme::approach(rowAnim, enabled ? 1.f : 0.f, 12.f, frameTime());
+            float& hover = gRowAnim[mod->mName];
+            hover = Theme::approach(hover, hovered ? 1.f : 0.f, 24.f, frameTime());
 
-            if (enabled)
-                Theme::gradientRect(dl, card, Theme::alpha(Theme::ColAccent, 0.18f + 0.10f * rowAnim),
-                                    Theme::alpha(Theme::ColAccent2, 0.02f));
-            Theme::rect(dl, card, hovered ? Theme::ColCardHover : Theme::ColCard, 10.f);
-            if (rowAnim > 0.02f || hovered)
-                Theme::stroke(dl, card,
-                              Theme::alpha(Theme::accent(0.4f), 0.6f * std::max(rowAnim, hovered ? 0.3f : 0.f)), 10.f);
+            dl->AddRectFilled(ImVec2(row.x, row.y), ImVec2(row.z, row.w),
+                              hover > 0.5f ? kRowHover : (on ? kRowOn : (lastInList ? kRow : kRowAlt)));
 
-            if (rowAnim > 0.02f)
-            {
-                dl->PushClipRect(ImVec2(card.x, card.y + 6.f), ImVec2(card.x + 6.f, card.w - 6.f), true);
-                dl->AddRectFilled(ImVec2(card.x, card.y + 10.f), ImVec2(card.x + 3.f, card.w - 10.f),
-                                  Theme::alpha(Theme::accent(0.4f), rowAnim), 2.f);
-                dl->PopClipRect();
-            }
+            if (on)
+                dl->AddRectFilled(ImVec2(row.x, row.y), ImVec2(row.x + 2.f, row.w), kAccent);
 
-            Theme::text(dl, bold, 14.f, ImVec2(card.x + 14.f, card.y + 8.f),
-                        enabled ? Theme::ColText : Theme::ColTextDim, name);
+            Theme::text(dl, font, kTextSize, ImVec2(row.x + 8.f, row.y + 1.5f), on ? kText : kTextDim, mod->mName);
 
-            std::string sub = mod->getSettingDisplay();
-            if (sub.empty()) sub = mod->mDescription;
-            if (sub.size() > 42) sub = sub.substr(0, 40) + "..";
-            Theme::text(dl, font, 11.5f, ImVec2(card.x + 14.f, card.y + 26.f), Theme::ColTextFaint, sub);
-
-            float& toggle = gToggleAnim[name + ".mod"];
-            toggle = Theme::approach(toggle, enabled ? 1.f : 0.f, 13.f, frameTime());
-            Theme::pill(dl, ImVec2(card.z - 27.f, card.y + 20.f), 34.f, 17.f, toggle, hovered);
-
-            // keybind chip, bottom left of the card
+            // keybind hint on the right, dim, like Horion's "[key]" column
             if (gSettings.mShowBinds && mod->mKey != 0)
             {
-                const std::string bind = keyName(mod->mKey);
-                const ImVec2 bs = Theme::textSize(font, 10.f, bind);
-                const ImVec4 chip = ImVec4(card.x + 14.f, card.w - 16.f, card.x + 20.f + bs.x, card.w - 5.f);
-                Theme::rect(dl, chip, Theme::alpha(Theme::ColTrack, 0.8f), 4.f);
-                Theme::text(dl, font, 10.f, ImVec2(chip.x + 3.f, chip.y + 0.5f), Theme::ColTextFaint, bind);
+                const std::string bind = "[" + keyName(mod->mKey) + "]";
+                const ImVec2 size = Theme::textSize(font, kSmallText, bind);
+                Theme::text(dl, font, kSmallText, ImVec2(row.z - size.x - 6.f, row.y + 2.f), kTextFaint, bind);
             }
 
-            // settings chevron, bottom right
-            const ImVec4 gear = ImVec4(card.z - 30.f, card.w - 20.f, card.z - 12.f, card.w - 6.f);
-            Theme::chevron(dl, ImVec2((gear.x + gear.z) * 0.5f, (gear.y + gear.w) * 0.5f), 3.6f,
-                           mod->showSettings ? 1.f : 0.f,
-                           mouseIn(gear) ? Theme::ColText : Theme::ColTextFaint);
+            // the plus / minus toggle for the settings, Horion puts it far right
+            const ImVec2 cross(row.z - 10.f, row.y + kRowH * 0.5f);
+            drawCross(dl, cross, 4.f, hovered ? kText : kTextDim, !mod->showSettings);
 
-            if (ImGui::IsMouseClicked(0) && !gDragging)
+            // tooltip at the bottom of the screen, like Horion
+            if (hovered && gSettings.mTooltips && !mod->mDescription.empty())
             {
-                if (mouseIn(gear))
-                {
-                    mod->showSettings = !mod->showSettings;
-                }
-                else if (hovered)
-                {
-                    mod->toggle();
-                    if (auto* ci = ClientInstance::get())
-                        ci->playUi("random.click", 0.7f, mod->mWantedState ? 1.7f : 1.2f);
-                }
+                const ImVec2 screen = screenSize();
+                const std::string tip = mod->mDescription;
+                const ImVec2 size = Theme::textSize(font, kSmallText, tip);
+                const ImVec4 box(6.f, screen.y - 22.f, 6.f + size.x + 10.f, screen.y - 6.f);
+                dl->AddRectFilled(ImVec2(box.x, box.y), ImVec2(box.z, box.w), kBackground);
+                dl->AddRect(ImVec2(box.x, box.y), ImVec2(box.z, box.w), kBorder);
+                Theme::text(dl, font, kSmallText, ImVec2(box.x + 5.f, box.y + 2.f), kTextDim, tip);
             }
-            if (hovered && ImGui::IsMouseClicked(1)) gBindingModule = moduleIndex(mod);
 
             float total = kRowH;
-            float& expand = gExpandAnim[name];
-            expand = Theme::approach(expand, settingsHeight(mod), 16.f, frameTime());
-            if (expand > 1.f)
-            {
-                const ImVec4 panel = ImVec4(x, y + kRowH + 4.f, x + w, y + kRowH + 4.f + expand);
-                Theme::rect(dl, panel, Theme::alpha(IM_COL32(0, 0, 0, 255), 0.22f), 9.f);
-                Theme::stroke(dl, panel, Theme::ColStroke, 9.f);
 
-                dl->PushClipRect(ImVec2(panel.x, panel.y), ImVec2(panel.z, panel.w), true);
-                float sy = panel.y + 3.f;
+            // settings panel
+            float& expand = gExpandAnim[mod->mName];
+            expand = Theme::approach(expand, settingsHeight(mod), 22.f, frameTime());
+            if (expand > 0.5f)
+            {
+                dl->AddRectFilled(ImVec2(row.x, row.w), ImVec2(row.z, row.w + expand), IM_COL32(14, 14, 14, 255));
+                dl->PushClipRect(ImVec2(row.x, row.w), ImVec2(row.z, row.w + expand), true);
+
+                float sy = row.w;
                 for (auto* s : mod->mSettings)
                 {
                     if (!s) continue;
-                    const ImVec4 row = ImVec4(panel.x + 6.f, sy, panel.z - 8.f, sy + 27.f);
-                    drawSetting(dl, font, mod, s, row);
-                    sy += 27.f;
-                    if (s->mType == SettingType::Enum && s->enumExtended)
-                        sy += 21.f * static_cast<float>(reinterpret_cast<EnumSetting*>(s)->mValues.size());
+                    sy += drawSetting(dl, font, mod, s, row.x, sy, w);
                 }
                 dl->PopClipRect();
-                total += expand + 4.f;
+                total += expand;
             }
 
-            outHeight = total + kGap;
+            return total;
         }
 
-        void drawSidebar(ImDrawList* dl, ImFont* font, ImFont* bold, const ImVec4& sidebar, const ImVec4& window)
+        // The left tab strip: one entry per category, the active one highlighted.
+        void drawTabs(ImDrawList* dl, ImFont* font, ImFont* bold, const ImVec4& strip)
         {
             const ImVec2 mouse = ImGui::GetIO().MousePos;
 
-            // brand mark
-            dl->AddRectFilledMultiColor(ImVec2(sidebar.x + 18.f, sidebar.y + 22.f),
-                                        ImVec2(sidebar.x + 36.f, sidebar.y + 40.f), Theme::ColAccent, Theme::ColAccent2,
-                                        Theme::ColAccent2, Theme::ColAccent);
-            Theme::text(dl, bold, 19.f, ImVec2(sidebar.x + 46.f, sidebar.y + 21.f), Theme::ColText, "auralb");
-            Theme::text(dl, font, 10.5f, ImVec2(sidebar.x + 47.f, sidebar.y + 42.f), Theme::ColTextFaint,
-                        "bedrock client");
+            // brand mark at the top, same place Horion puts its logo
+            dl->AddRectFilled(ImVec2(strip.x, strip.y), ImVec2(strip.x + 3.f, strip.y + kTitleH), kAccent);
+            Theme::text(dl, bold, 13.f, ImVec2(strip.x + 10.f, strip.y + 3.f), kText, "AuraLB");
 
-            float y = sidebar.y + kHeaderH + 12.f;
-            for (int i = 0; i < kCategoryCount && i < static_cast<int>(ModuleCategoryNames.size()); ++i)
+            float y = strip.y + kTitleH + 4.f;
+            for (int i = 0; i < static_cast<int>(ModuleCategoryNames.size()); ++i)
             {
-                const ImVec4 item = ImVec4(sidebar.x + 12.f, y, sidebar.z - 12.f, y + 34.f);
+                const ImVec4 item(strip.x, y, strip.z, y + kRowH + 4.f);
                 const bool hovered = mouseIn(item) && !gDragging;
-                float& anim = gRowAnim["cat" + std::to_string(i)];
-                anim = Theme::approach(anim, gCategory == i ? 1.f : 0.f, 14.f, frameTime());
+                if (i == gCategory)
+                    dl->AddRectFilled(ImVec2(item.x, item.y), ImVec2(item.z, item.w), kRowOn);
+                else if (hovered)
+                    dl->AddRectFilled(ImVec2(item.x, item.y), ImVec2(item.z, item.w), IM_COL32(20, 20, 20, 255));
 
-                if (anim > 0.02f)
+                if (i == gCategory) dl->AddRectFilled(ImVec2(item.x, item.y), ImVec2(item.x + 2.f, item.w), kAccent);
+
+                Theme::text(dl, i == gCategory ? bold : font, kTextSize, ImVec2(item.x + 12.f, item.y + 2.f),
+                            i == gCategory ? kText : (hovered ? kTextDim : kTextFaint), ModuleCategoryNames[i]);
+
+                if (hovered && ImGui::IsMouseClicked(0))
                 {
-                    Theme::rect(dl, item, Theme::alpha(Theme::ColAccent, 0.16f * anim), 8.f);
-                    dl->AddRectFilled(ImVec2(item.x, item.y + 8.f), ImVec2(item.x + 2.5f, item.w - 8.f),
-                                      Theme::alpha(Theme::accent(0.4f), anim));
+                    gCategory = i;
+                    gEditingText = false;
+                    gEditingSetting = nullptr;
                 }
-                if (hovered && anim < 0.5f) Theme::rect(dl, item, Theme::ColCard, 8.f);
-
-                Theme::text(dl, anim > 0.5f ? bold : font, 13.5f, ImVec2(item.x + 14.f, item.y + 9.f),
-                            Theme::lerpColor(Theme::ColTextDim, Theme::ColText, anim), ModuleCategoryNames[i]);
-
-                const int on = countEnabled(i);
-                if (on > 0)
-                {
-                    const std::string badge = std::to_string(on);
-                    const float bw = Theme::textSize(font, 10.f, badge).x + 8.f;
-                    const ImVec4 bb = ImVec4(item.z - bw - 2.f, item.y + 11.f, item.z - 2.f, item.y + 23.f);
-                    Theme::rect(dl, bb, Theme::alpha(Theme::ColAccent, 0.35f + 0.3f * anim), 6.f);
-                    Theme::text(dl, font, 10.f, ImVec2(bb.x + 4.f, bb.y - 1.f), IM_COL32(255, 255, 255, 235), badge);
-                }
-
-                if (hovered && ImGui::IsMouseClicked(0)) gCategory = i;
-                y += 38.f;
+                y += kRowH + 4.f;
             }
 
-            // footer
-            const float fy = sidebar.w - 52.f;
-            Theme::text(dl, font, 11.f, ImVec2(sidebar.x + 18.f, fy), Theme::ColTextFaint, "AuraLB");
-            Theme::text(dl, font, 10.5f, ImVec2(sidebar.x + 18.f, fy + 14.f), Theme::alpha(Theme::ColTextFaint, 0.7f),
-                        std::string("v") + AURALB_VERSION);
-            const std::string hint = keyName(gSettings.mKey) + " closes";
-            Theme::text(dl, font, 10.5f,
-                        ImVec2(sidebar.z - 18.f - Theme::textSize(font, 10.5f, hint).x, fy + 14.f),
-                        Theme::alpha(Theme::ColTextFaint, 0.7f), hint);
-
-            // drag handle: the whole sidebar
-            if (mouseIn(ImVec4(window.x, window.y, window.x + kSidebarW, window.y + kHeaderH)) &&
-                ImGui::IsMouseClicked(0))
-            {
-                gDragging = true;
-                gDragStart = mouse;
-                gWindowStart = gWindowPos;
-            }
+            // footer: version and the key that closes the menu
+            const float fy = strip.w - 30.f;
+            Theme::text(dl, font, kSmallText, ImVec2(strip.x + 10.f, fy), kTextFaint, std::string("v") + AURALB_VERSION);
+            Theme::text(dl, font, kSmallText, ImVec2(strip.x + 10.f, fy + 13.f), kTextFaint,
+                        keyName(gSettings.mKey) + " to close");
         }
 
         void drawBindPopup(ImDrawList* dl, ImFont* font, ImFont* bold)
         {
             const ImVec2 screen = screenSize();
-            const ImVec4 popup =
-                ImVec4(screen.x * 0.5f - 155.f, screen.y * 0.5f - 52.f, screen.x * 0.5f + 155.f, screen.y * 0.5f + 52.f);
-            dl->AddShadowRect(ImVec2(popup.x, popup.y), ImVec2(popup.z, popup.w), IM_COL32(0, 0, 0, 150), 40.f,
-                              ImVec2(0, 6.f), 0, 12.f);
-            Theme::rect(dl, popup, Theme::ColPanel, 12.f);
-            Theme::stroke(dl, popup, Theme::ColStroke, 12.f);
+            const ImVec4 popup(screen.x * 0.5f - 140.f, screen.y * 0.5f - 44.f, screen.x * 0.5f + 140.f,
+                               screen.y * 0.5f + 44.f);
+            dl->AddShadowRect(ImVec2(popup.x, popup.y), ImVec2(popup.z, popup.w), IM_COL32(0, 0, 0, 170), 40.f,
+                              ImVec2(0, 6.f), 0, 0.f);
+            dl->AddRectFilled(ImVec2(popup.x, popup.y), ImVec2(popup.z, popup.w), kBackground);
+            dl->AddRect(ImVec2(popup.x, popup.y), ImVec2(popup.z, popup.w), kBorder);
 
             auto* mm = moduleManager();
             const bool valid = mm && gBindingModule >= 0 && gBindingModule < static_cast<int>(mm->getModules().size());
             const std::string name = valid ? mm->getModules()[gBindingModule]->mName : "module";
             const std::string current = valid ? keyName(mm->getModules()[gBindingModule]->mKey) : "none";
 
-            Theme::text(dl, bold, 15.f, ImVec2(popup.x + 20.f, popup.y + 16.f), Theme::ColText, "Bind " + name);
-            Theme::text(dl, font, 12.f, ImVec2(popup.x + 20.f, popup.y + 40.f), Theme::ColTextDim,
-                        "Press a key to bind it.");
-            Theme::text(dl, font, 11.f, ImVec2(popup.x + 20.f, popup.y + 62.f), Theme::ColTextFaint,
-                        "currently: " + current + "   -   ESC / DEL clears");
-
-            dl->AddRectFilledMultiColor(ImVec2(popup.x + 20.f, popup.w - 12.f),
-                                        ImVec2(popup.x + 20.f + 60.f, popup.w - 10.f), Theme::ColAccent,
-                                        Theme::ColAccent2, Theme::ColAccent2, Theme::ColAccent);
+            Theme::text(dl, bold, 14.f, ImVec2(popup.x + 14.f, popup.y + 12.f), kText, "Bind " + name);
+            Theme::text(dl, font, kSmallText, ImVec2(popup.x + 14.f, popup.y + 34.f), kTextDim,
+                        "Press a key. ESC or DEL clears it.");
+            Theme::text(dl, font, kSmallText, ImVec2(popup.x + 14.f, popup.y + 52.f), kTextFaint, "now: " + current);
+            dl->AddRectFilled(ImVec2(popup.x + 14.f, popup.w - 8.f), ImVec2(popup.x + 74.f, popup.w - 6.f), kAccent);
         }
     } // namespace
 
@@ -502,13 +480,14 @@ namespace ClickGui
         gOpen = false;
         gAnim = 0.f;
         gCategory = 0;
-        gSearch[0] = 0;
         gBindingModule = -1;
         gDragging = false;
         gHasPosition = false;
+        gEditingText = false;
+        gEditingSetting = nullptr;
+        gEditBuffer.clear();
         gRowAnim.clear();
         gExpandAnim.clear();
-        gToggleAnim.clear();
     }
 
     void shutdown()
@@ -516,7 +495,6 @@ namespace ClickGui
         if (gOpen) setOpen(false);
         gRowAnim.clear();
         gExpandAnim.clear();
-        gToggleAnim.clear();
     }
 
     bool isOpen() { return gOpen; }
@@ -539,7 +517,12 @@ namespace ClickGui
                 ci->grabMouse();
             }
         }
-        if (!open) gBindingModule = -1;
+        if (!open)
+        {
+            gBindingModule = -1;
+            gEditingText = false;
+            gEditingSetting = nullptr;
+        }
         ImGui::GetIO().MouseDrawCursor = open;
     }
 
@@ -550,7 +533,38 @@ namespace ClickGui
     {
         if (vk == 0) return;
 
-        // a key was pressed while waiting for a bind
+        // text input for a StringSetting row takes priority over everything
+        if (gEditingText && gEditingSetting)
+        {
+            if (!down) return;
+            if (vk == VK_RETURN || vk == VK_ESCAPE)
+            {
+                gEditingText = false;
+                gEditingSetting = nullptr;
+                return;
+            }
+            if (vk == VK_BACK)
+            {
+                if (!gEditBuffer.empty()) gEditBuffer.pop_back();
+                if (auto* str = dynamic_cast<StringSetting*>(gEditingSetting)) str->mValue = gEditBuffer;
+                return;
+            }
+            if (vk == VK_SPACE)
+            {
+                if (gEditBuffer.size() < 96) gEditBuffer.push_back(' ');
+                if (auto* str = dynamic_cast<StringSetting*>(gEditingSetting)) str->mValue = gEditBuffer;
+                return;
+            }
+            if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9'))
+            {
+                if (gEditBuffer.size() < 96) gEditBuffer.push_back(static_cast<char>(vk));
+                if (auto* str = dynamic_cast<StringSetting*>(gEditingSetting)) str->mValue = gEditBuffer;
+                return;
+            }
+            return;
+        }
+
+        // a bind is waiting for a key
         if (gBindingModule >= 0)
         {
             if (!down) return;
@@ -561,7 +575,7 @@ namespace ClickGui
                 if (mod)
                 {
                     if (vk == VK_ESCAPE || vk == VK_DELETE || vk == VK_BACK) mod->mKey = 0;
-                    else if (vk != gSettings.mKey) mod->mKey = vk;
+                    else if (!isMenuKey(vk)) mod->mKey = vk;
                 }
             }
             gBindingModule = -1;
@@ -579,39 +593,15 @@ namespace ClickGui
 
         if (vk == VK_ESCAPE)
         {
-            if (gSearch[0] != 0)
-            {
-                gSearch[0] = 0;
-                gEditingText = false;
-            }
-            else
-            {
-                setOpen(false);
-            }
+            setOpen(false);
             return;
         }
-        if (vk == VK_BACK)
+
+        // tab switching with the number row, Horion does the same
+        if (vk >= '1' && vk <= '9')
         {
-            const size_t len = std::strlen(gSearch);
-            if (len > 0)
-            {
-                gSearch[len - 1] = 0;
-                return;
-            }
-        }
-        if (vk == VK_RETURN)
-        {
-            gEditingText = false;
-            return;
-        }
-        if (vk >= 'A' && vk <= 'Z')
-        {
-            const size_t len = std::strlen(gSearch);
-            if (len + 1 < sizeof(gSearch))
-            {
-                gSearch[len] = static_cast<char>(vk);
-                gSearch[len + 1] = 0;
-            }
+            const int idx = vk - '1';
+            if (idx < static_cast<int>(ModuleCategoryNames.size())) gCategory = idx;
         }
     }
 
@@ -636,17 +626,15 @@ namespace ClickGui
             if (a < 0.02f) continue;
 
             const std::string label = mod->mName;
-            const ImVec2 size = Theme::textSize(font, 12.5f, label);
-            const float w = size.x + 22.f;
+            const ImVec2 size = Theme::textSize(font, 12.f, label);
+            const float w = size.x + 16.f;
             const float slide = 10.f * (1.f - a);
-            const ImVec4 r = ImVec4(screen.x - w - 6.f + slide, y, screen.x - 6.f + slide, y + 18.f);
+            const ImVec4 r(screen.x - w - 4.f + slide, y, screen.x - 4.f + slide, y + 15.f);
 
-            Theme::rect(dl, r, Theme::alpha(IM_COL32(0, 0, 0, 255), 0.45f * a), 4.f);
-            dl->AddRectFilledMultiColor(ImVec2(r.z - 3.f, r.y + 2.f), ImVec2(r.z - 1.f, r.w - 2.f),
-                                        Theme::alpha(Theme::ColAccent, a), Theme::alpha(Theme::ColAccent2, a),
-                                        Theme::alpha(Theme::ColAccent2, a), Theme::alpha(Theme::ColAccent, a));
-            Theme::text(dl, font, 12.5f, ImVec2(r.x + 7.f, r.y + 2.f), Theme::alpha(Theme::ColText, a), label);
-            y += 20.f * a;
+            dl->AddRectFilled(ImVec2(r.x, r.y), ImVec2(r.z, r.w), Theme::alpha(kTabStrip, 0.85f * a), 0.f);
+            dl->AddRectFilled(ImVec2(r.z - 2.f, r.y), ImVec2(r.z, r.w), Theme::alpha(kAccent, a), 0.f);
+            Theme::text(dl, font, 12.f, ImVec2(r.x + 6.f, r.y + 1.f), Theme::alpha(kText, a), label);
+            y += 16.f * a;
         }
     }
 
@@ -656,7 +644,7 @@ namespace ClickGui
 
         renderArrayList();
 
-        gAnim = Theme::approach(gAnim, gOpen ? 1.f : 0.f, gOpen ? 18.f : 22.f, frameTime());
+        gAnim = Theme::approach(gAnim, gOpen ? 1.f : 0.f, gOpen ? 21.f : 26.f, frameTime());
         if (gAnim < 0.005f) return;
 
         auto* mm = moduleManager();
@@ -670,132 +658,129 @@ namespace ClickGui
 
         const ImVec2 screen = screenSize();
         const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const float anim = Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim));
 
-        const float anim = Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim)); // ease out cubic
-        const float scale = 0.95f + 0.05f * anim;
-
-        // dim the game, then blur it
-        dl->AddRectFilled(ImVec2(0, 0), screen, Theme::alpha(IM_COL32(4, 5, 10, 255), 0.60f * anim));
+        // no blur by default: Horion's gui is flat and the blur costs frames
         if (gSettings.mBlur > 0.01f)
-            D2D::addBlur(dl, gSettings.mBlur * anim, ImVec4(0.f, 0.f, screen.x, screen.y), 0.f);
+        {
+            dl->AddRectFilled(ImVec2(0, 0), screen, Theme::alpha(IM_COL32(0, 0, 0, 255), 0.25f * anim));
+        }
 
-        // window geometry
-        const float winW = 720.f * gSettings.mScale;
-        const float winH = 452.f * gSettings.mScale;
+        // ------------------------------------------------------- window size
+        const auto modules = categoryModules();
+
+        // the width follows the longest module name, like Horion's layout
+        float contentW = 200.f;
+        for (const auto& m : modules)
+        {
+            if (!m) continue;
+            const float w = Theme::textSize(font, kTextSize, m->mName).x + 60.f;
+            contentW = std::max(contentW, w);
+        }
+        float winW = kTabW + contentW * gSettings.mScale;
+        float winH = kTitleH + 12.f;
+        for (const auto& m : modules)
+        {
+            if (!m) continue;
+            winH += kRowH + settingsHeight(m.get());
+        }
+        winH = std::max(winH + kPad, 160.f);
+
+        // fit the window into the screen, never let it hang off an edge
+        const float fit = std::min({1.f, (screen.x - 8.f) / winW, (screen.y - 8.f) / winH});
+        winW *= fit;
+        winH *= fit;
+
         if (!gHasPosition)
         {
-            gWindowPos = ImVec2(screen.x * 0.5f - winW * 0.5f, screen.y * 0.5f - winH * 0.5f);
+            gWindowPos = ImVec2((screen.x - winW) * 0.5f, (screen.y - winH) * 0.5f);
             gHasPosition = true;
         }
-        // the window is kept completely on screen: both edges are clamped, and if
-        // the game window is smaller than the menu the menu is scaled down so it
-        // always fits instead of hanging off the edge
-        const float maxW = winW > screen.x - 8.f ? std::max(320.f, screen.x - 8.f) : winW;
-        const float maxH = winH > screen.y - 8.f ? std::max(240.f, screen.y - 8.f) : winH;
-        const float fit = std::min(maxW / winW, maxH / winH);
-        const float drawW = winW * fit;
-        const float drawH = winH * fit;
-        gWindowPos.x = MathUtils::clamp(gWindowPos.x, 4.f, std::max(4.f, screen.x - drawW - 4.f));
-        gWindowPos.y = MathUtils::clamp(gWindowPos.y, 4.f, std::max(4.f, screen.y - drawH - 4.f));
+        gWindowPos.x = MathUtils::clamp(gWindowPos.x, 4.f, std::max(4.f, screen.x - winW - 4.f));
+        gWindowPos.y = MathUtils::clamp(gWindowPos.y, 4.f, std::max(4.f, screen.y - winH - 4.f));
 
-        const ImVec2 origin(gWindowPos.x + drawW * 0.5f, gWindowPos.y + drawH * 0.5f);
+        // the whole window scales around its own centre while it opens
+        const float scale = 0.97f + 0.03f * anim;
+        const ImVec2 center(gWindowPos.x + winW * 0.5f, gWindowPos.y + winH * 0.5f);
         auto scaled = [&](const ImVec4& r) {
-            return ImVec4(origin.x + (r.x - origin.x) * scale, origin.y + (r.y - origin.y) * scale,
-                          origin.x + (r.z - origin.x) * scale, origin.y + (r.w - origin.y) * scale);
+            return ImVec4(center.x + (r.x - center.x) * scale, center.y + (r.y - center.y) * scale,
+                          center.x + (r.z - center.x) * scale, center.y + (r.w - center.y) * scale);
         };
 
-        const ImVec4 window(gWindowPos.x, gWindowPos.y, gWindowPos.x + drawW, gWindowPos.y + drawH);
-        const ImVec4 win = scaled(window);
-        const ImVec4 sidebar = scaled(ImVec4(window.x, window.y, window.x + kSidebarW, window.w));
-        const ImVec4 content = scaled(ImVec4(window.x + kSidebarW, window.y, window.z, window.w));
+        const ImVec4 window = scaled(ImVec4(gWindowPos.x, gWindowPos.y, gWindowPos.x + winW, gWindowPos.y + winH));
+        const ImVec4 strip = scaled(ImVec4(gWindowPos.x, gWindowPos.y, gWindowPos.x + kTabW, gWindowPos.y + winH));
+        const ImVec4 content = scaled(ImVec4(gWindowPos.x + kTabW, gWindowPos.y, gWindowPos.x + winW, gWindowPos.y + winH));
 
-        // panel
-        dl->AddShadowRect(ImVec2(win.x, win.y), ImVec2(win.z, win.w), IM_COL32(0, 0, 0, 165), 70.f, ImVec2(0, 12.f), 0,
-                          16.f);
-        Theme::rect(dl, win, Theme::alpha(Theme::ColPanel, anim), 16.f);
+        // ---------------------------------------------------------- background
+        dl->AddRectFilled(ImVec2(window.x, window.y), ImVec2(window.z, window.w), Theme::alpha(kBackground, anim));
+        dl->AddRectFilled(ImVec2(strip.x, strip.y), ImVec2(strip.z, strip.w), Theme::alpha(kTabStrip, anim));
+        dl->AddRect(ImVec2(window.x, window.y), ImVec2(window.z, window.w), Theme::alpha(kBorder, anim), 0.f, 0, 1.f);
+        dl->AddLine(ImVec2(strip.z, strip.y), ImVec2(strip.z, strip.w), Theme::alpha(kBorder, anim), 1.f);
 
-        // sidebar body (rounded only on the left: clip to the panel)
-        dl->PushClipRect(ImVec2(win.x, win.y), ImVec2(win.z, win.w), true);
-        dl->AddRectFilled(ImVec2(sidebar.x, sidebar.y), ImVec2(sidebar.z, sidebar.w),
-                          Theme::alpha(Theme::ColSidebar, anim), 16.f);
-        dl->AddRect(ImVec2(sidebar.x, sidebar.y), ImVec2(sidebar.z, sidebar.w), Theme::alpha(Theme::ColStroke, anim),
-                    16.f, ImDrawFlags_RoundCornersAll, 1.f);
-        dl->AddLine(ImVec2(sidebar.z, sidebar.y + 1.f), ImVec2(sidebar.z, sidebar.w - 1.f),
-                    Theme::alpha(Theme::ColStroke, anim));
-        dl->PopClipRect();
-        Theme::stroke(dl, win, Theme::alpha(Theme::ColStroke, anim), 16.f);
-
-        // header text
-        const std::string title = (gCategory >= 0 && gCategory < static_cast<int>(ModuleCategoryNames.size()))
-                                      ? ModuleCategoryNames[gCategory]
-                                      : "Modules";
-        Theme::text(dl, bold, 22.f, ImVec2(content.x + kPad, content.y + 16.f), Theme::alpha(Theme::ColText, anim),
-                    title);
-
-        int shown = 0;
-        for (auto& m : visibleModules())
-            if (m && static_cast<int>(m->mCategory) == gCategory) ++shown;
-        Theme::text(dl, font, 11.5f, ImVec2(content.x + kPad + 1.f, content.y + 43.f),
-                    Theme::alpha(Theme::ColTextFaint, anim),
-                    std::to_string(shown) + (shown == 1 ? " module" : " modules"));
-
-        // search box
-        const ImVec4 search = scaled(ImVec4(window.z - 216.f, window.y + 17.f, window.z - 20.f, window.y + 41.f));
-        const bool searchHover = mouseIn(search);
-        if (searchHover && ImGui::IsMouseClicked(0)) gEditingText = true;
-        else if (ImGui::IsMouseClicked(0) && !searchHover) gEditingText = false;
-
-        Theme::rect(dl, search, Theme::alpha(searchHover || gEditingText ? Theme::ColCardHover : Theme::ColCard, anim), 7.f);
-        if (gEditingText) Theme::stroke(dl, search, Theme::alpha(Theme::ColAccent, anim), 7.f);
-        if (gSearch[0] == 0 && !gEditingText)
+        // drag handle: the tab strip at the top, plus the header line of content
+        const ImVec4 handle(window.x, window.y, window.z, window.y + kTitleH);
+        if (mouseIn(handle) && ImGui::IsMouseClicked(0) && !gDragging)
         {
-            Theme::text(dl, font, 11.5f, ImVec2(search.x + 9.f, search.y + 6.f), Theme::alpha(Theme::ColTextFaint, anim),
-                        "search (type to filter)");
-        }
-        else
-        {
-            const std::string query = gSearch;
-            Theme::text(dl, font, 11.5f, ImVec2(search.x + 9.f, search.y + 6.f), Theme::alpha(Theme::ColText, anim), query);
-            if (gEditingText && std::fmod(ImGui::GetTime(), 1.f) < 0.55f)
-            {
-                const float cx = search.x + 9.f + Theme::textSize(font, 11.5f, query).x + 1.f;
-                dl->AddLine(ImVec2(cx, search.y + 5.f), ImVec2(cx, search.w - 6.f), Theme::alpha(Theme::ColText, anim));
-            }
+            gDragging = true;
+            gDragStart = mouse;
+            gWindowStart = gWindowPos;
         }
 
-        // modules
-        dl->PushClipRect(ImVec2(content.x, content.y + 54.f), ImVec2(content.z, content.w - 10.f), true);
+        // ------------------------------------------------------------- content
+        dl->PushClipRect(ImVec2(content.x, content.y), ImVec2(content.z, content.w), true);
         {
-            const float gridW = (content.z - content.x) - kPad * 2.f;
-            const float colW = (gridW - kGap * (kColumns - 1)) / kColumns;
-            const float colX[kColumns] = {content.x + kPad, content.x + kPad + colW + kGap};
-            float colY[kColumns] = {content.y + 62.f, content.y + 62.f};
-
+            float y = content.y + 4.f;
             int drawn = 0;
-            for (auto& mod : visibleModules())
+            for (const auto& mod : modules)
             {
-                if (!mod || static_cast<int>(mod->mCategory) != gCategory) continue;
-                const int col = drawn % kColumns;
-                float h = 0.f;
-                drawModule(dl, font, bold, mod.get(), colX[col], colY[col], colW, h);
-                colY[col] += h;
-                ++drawn;
+                if (!mod) continue;
+                const bool last = ++drawn == static_cast<int>(modules.size());
+                y += drawModule(dl, font, bold, mod.get(), content.x, y, content.z - content.x, last);
             }
 
-            if (drawn == 0)
-            {
-                const std::string msg = gSearch[0] == 0 ? "no modules registered here yet" : "nothing matches that search";
-                Theme::text(dl, font, 13.f,
-                            ImVec2(content.x + (content.z - content.x) * 0.5f - Theme::textSize(font, 13.f, msg).x * 0.5f,
-                                   content.y + 150.f),
-                            Theme::alpha(Theme::ColTextFaint, anim), msg);
-            }
+            if (modules.empty())
+                Theme::text(dl, font, kSmallText, ImVec2(content.x + 10.f, content.y + 10.f), kTextFaint,
+                            "no modules in this category");
         }
         dl->PopClipRect();
 
-        drawSidebar(dl, font, bold, sidebar, window);
+        // the tab strip draws its own hit testing
+        dl->PushClipRect(ImVec2(strip.x, strip.y), ImVec2(strip.z, strip.w), true);
+        drawTabs(dl, font, bold, strip);
+        dl->PopClipRect();
 
-        // dragging
+        // -------------------------------------------------------------- clicks
+        if (!gDragging)
+        {
+            // left click: toggle the module, or open/close its settings with the cross
+            float y = content.y + 4.f;
+            for (const auto& mod : modules)
+            {
+                if (!mod) continue;
+                const ImVec4 row(content.x, y, content.z, y + kRowH);
+                const ImVec4 cross(content.z - 20.f, row.y, content.z - 2.f, row.w);
+                const bool hovered = mouseIn(row);
+
+                if (ImGui::IsMouseClicked(0))
+                {
+                    if (mouseIn(cross))
+                    {
+                        mod->showSettings = !mod->showSettings;
+                    }
+                    else if (hovered)
+                    {
+                        mod->toggle();
+                        if (auto* ci = ClientInstance::get())
+                            ci->playUi("random.click", 0.6f, mod->mWantedState ? 1.6f : 1.1f);
+                    }
+                }
+                if (hovered && ImGui::IsMouseClicked(1)) gBindingModule = moduleIndex(mod.get());
+
+                y += kRowH + settingsHeight(mod.get());
+            }
+        }
+
+        // dragging the window around
         if (gDragging)
         {
             if (!ImGui::IsMouseDown(0))
@@ -806,9 +791,7 @@ namespace ClickGui
             {
                 ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
                 gWindowPos = ImVec2(gWindowStart.x + (mouse.x - gDragStart.x), gWindowStart.y + (mouse.y - gDragStart.y));
-                // the clamp at the top of the frame pulls the window back inside
-                // the screen, this keeps the drag itself from overshooting
-                gHasPosition = true;
+                // the clamp next frame pulls the window back inside the screen
             }
         }
 

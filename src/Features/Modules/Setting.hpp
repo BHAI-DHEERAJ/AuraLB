@@ -171,6 +171,30 @@ public:
     }
 };
 
+class StringSetting : public Setting
+{
+public:
+    std::string mValue;
+    size_t mMaxLength = 96;
+
+    StringSetting(std::string name, std::string description, std::string value)
+        : Setting(std::move(name), std::move(description), SettingType::String), mValue(std::move(value))
+    {
+    }
+
+    void setValue(const std::string& value)
+    {
+        mValue = value.substr(0, mMaxLength);
+    }
+
+    nlohmann::json serialize() override
+    {
+        nlohmann::json j = Setting::serialize();
+        j["stringValue"] = mValue;
+        return j;
+    }
+};
+
 // EnumSetting, but the mValue is a custom type (should always be an enum)
 template <typename T>
 class EnumSettingT : public Setting

@@ -6,6 +6,7 @@
 
 #include "Command/CommandManager.hpp"
 #include "Modules/ModuleManager.hpp"
+#include <AuraLB.hpp>
 #include <Features/GUI/ClickGui.hpp>
 #include <Features/GUI/Notifier.hpp>
 
@@ -23,6 +24,8 @@ void FeatureManager::init()
     spdlog::info("Successfully initialized " + std::to_string(mModuleManager->mModules.size()) + " modules");
 
     spdlog::info("initializing ClickGui");
+    // the menu key comes from the preferences, INSERT unless it was changed
+    if (AuraLB::Prefs && AuraLB::Prefs->mClickGuiKey != 0) ClickGui::gSettings.mKey = AuraLB::Prefs->mClickGuiKey;
     ClickGui::init();
     Notifier::init();
 

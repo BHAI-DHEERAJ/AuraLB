@@ -10,6 +10,7 @@ struct Preferences
     std::vector<std::string> mFriends;
     bool mFallbackToD3D11 = false;
     bool mEnforceDebugging = false;
+    int mClickGuiKey = VK_INSERT; // menu toggle key, INSERT by default
     std::string mStreamerName = "discord.gg/stretch";
 };
 
