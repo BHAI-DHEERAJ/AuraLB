@@ -35,5 +35,5 @@ void AutoSprint::onBaseTick(BaseTickEvent& event)
     if (!mAllDirections.mValue && !Keyboard::mPressedKeys['W']) return;
 
     auto* input = player->getMoveInputComponent();
-    if (input) input->mIsSprinting = true;
+    if (input) input->setSprinting(true);
 }

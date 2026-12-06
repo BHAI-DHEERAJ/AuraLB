@@ -25,5 +25,12 @@ void AntiImmobile::onBaseTick(BaseTickEvent& event)
     if (!player) return;
 
     auto* input = player->getMoveInputComponent();
-    if (input) input->mIsMoveLocked = false;
+    if (!input) return;
+
+    // Some servers freeze a player by zeroing the movement input every tick.
+    // The raw input component still holds what the keys say, so copying it back
+    // is what keeps the player moving; Horion clears the immobile flag that the
+    // game reads at the same point in its tick.
+    auto* raw = player->getRawMoveInputComponent();
+    if (raw) input->mMove = raw->mRawMove;
 }
