@@ -19,6 +19,7 @@
 #include "Movement/Blink.hpp"
 #include "Movement/Bhop.hpp"
 #include "Movement/Fly.hpp"
+#include "Movement/EntityFly.hpp"
 #include "Movement/Freecam.hpp"
 #include "Movement/Freelook.hpp"
 #include "Movement/Glide.hpp"
@@ -56,6 +57,7 @@
 #include "Visual/NightMode.hpp"
 #include "Visual/NoSwing.hpp"
 #include "Visual/Radar.hpp"
+#include "Visual/RespawnAnchorESP.hpp"
 #include "Visual/StorageESP.hpp"
 #include "Visual/Tracers.hpp"
 #include "Visual/Watermark.hpp"
@@ -129,6 +131,7 @@ void ModuleManager::init()
 	add(std::make_shared<Teleport>());
 	add(std::make_shared<Timer>());
 	add(std::make_shared<Freecam>());
+	add(std::make_shared<EntityFly>());
 	add(std::make_shared<Freelook>());
 
 	// Player
@@ -150,6 +153,7 @@ void ModuleManager::init()
 	add(std::make_shared<FullBright>());
 	add(std::make_shared<Nametags>());
 	add(std::make_shared<StorageESP>());
+	add(std::make_shared<RespawnAnchorESP>());
 	add(std::make_shared<Watermark>());
 	add(std::make_shared<Hud>());
 	add(std::make_shared<Radar>());

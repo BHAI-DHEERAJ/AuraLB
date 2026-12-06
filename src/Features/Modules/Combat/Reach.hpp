@@ -8,9 +8,9 @@ class Reach : public ModuleBase<Reach>
 {
 public:
     NumberSetting mEntityRange =
-        NumberSetting("Entity Range", "Maximum distance to attack entities from", 6.5f, 3.f, 12.f, 0.1f);
+        NumberSetting("Entity Range", "Maximum distance to attack entities from", 6.5f, 3.f, 9999.f, 0.1f);
     NumberSetting mBlockRange =
-        NumberSetting("Block Range", "Maximum distance to interact with blocks from", 7.f, 4.f, 15.f, 0.1f);
+        NumberSetting("Block Range", "Maximum distance to interact with blocks from", 7.f, 4.f, 9999.f, 0.1f);
     BoolSetting mOnlyWhileAttacking =
         BoolSetting("Only While Attacking", "Only extend the reach while an entity is in sight", false);
 

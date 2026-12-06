@@ -23,7 +23,7 @@ public:
 
     EnumSettingT<Target> mTarget =
         EnumSettingT<Target>("Target", "What to look for", Target::Chests, "Chests", "Ores", "Spawners", "All");
-    NumberSetting mRadius = NumberSetting("Radius", "Block radius to scan", 24.f, 4.f, 48.f, 1.f);
+    NumberSetting mRadius = NumberSetting("Radius", "Block radius to scan", 9999.f, 4.f, 9999.f, 1.f);
     BoolSetting mTracers = BoolSetting("Tracers", "Draw a line to every block found", true);
     BoolSetting mNotify = BoolSetting("Notify", "Print a summary to chat when a new stash is found", true);
 

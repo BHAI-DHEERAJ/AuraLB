@@ -13,7 +13,7 @@
 class StorageESP : public ModuleBase<StorageESP>
 {
 public:
-    NumberSetting mRadius = NumberSetting("Radius", "Block radius to scan", 16.f, 4.f, 48.f, 1.f);
+    NumberSetting mRadius = NumberSetting("Radius", "Block radius to scan", 9999.f, 4.f, 9999.f, 1.f);
     BoolSetting mFill = BoolSetting("Fill", "Fill the boxes instead of only outlining them", true);
     BoolSetting mTracers = BoolSetting("Tracers", "Draw a line to every container", false);
     BoolSetting mShowEmpty = BoolSetting("Show Empty", "Also show containers that are probably empty", true);

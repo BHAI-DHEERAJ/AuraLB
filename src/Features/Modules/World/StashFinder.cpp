@@ -3,6 +3,8 @@
 #include <Features/FeatureManager.hpp>
 #include <Features/Events/BaseTickEvent.hpp>
 #include <Features/Events/RenderEvent.hpp>
+
+#include <cmath>
 #include <SDK/Minecraft/Actor/Actor.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 #include <SDK/Minecraft/World/Block.hpp>
@@ -63,33 +65,53 @@ void StashFinder::scan()
 
     mFound.clear();
 
-    const glm::ivec3 origin = *player->getPos();
-    const int radius = static_cast<int>(mRadius.mValue);
+    // Walked chunk by chunk instead of as a cube around the player: at a 9999
+    // block radius a cube is 8 * 10^12 reads, a chunk walk is around 15 million.
+    const glm::vec3 myPos = *player->getPos();
+    const int centreX = static_cast<int>(std::floor(myPos.x / 16.f));
+    const int centreZ = static_cast<int>(std::floor(myPos.z / 16.f));
+    const int chunkRange = std::min(64, static_cast<int>(mRadius.mValue / 16.f) + 1);
 
-    for (int x = -radius; x <= radius; ++x)
-        for (int y = -radius; y <= radius; ++y)
-            for (int z = -radius; z <= radius; ++z)
-            {
-                const glm::ivec3 pos = origin + glm::ivec3(x, y, z);
-                Block* block = blockSource->getBlock(pos);
-                if (!block || !block->toLegacy()) continue;
-                if (block->toLegacy()->isAir()) continue;
+    const int buildHeight = blockSource->getBuildHeight();
+    const int buildDepth = blockSource->getBuildDepth();
+    const int top = std::min(320, buildHeight);
+    const int bottom = std::max(-64, buildHeight - buildDepth);
 
-                const std::string name = block->toLegacy()->mName;
-                if (name.empty()) continue;
-                if (!matches(name)) continue;
+    for (int dx = -chunkRange; dx <= chunkRange; ++dx)
+        for (int dz = -chunkRange; dz <= chunkRange; ++dz)
+        {
+            if (std::sqrt(static_cast<float>(dx * dx + dz * dz)) * 16.f > mRadius.mValue + 16.f) continue;
 
-                mFound.push_back({pos, name});
-
-                // every position is only reported once per session
-                const std::string key = std::to_string(pos.x) + "," + std::to_string(pos.y) + "," + std::to_string(pos.z);
-                if (mNotify.mValue && !mNotified.contains(key))
+            for (int x = 0; x < 16; ++x)
+                for (int z = 0; z < 16; ++z)
                 {
-                    mNotified[key] = NOW;
-                    ChatUtils::displayClientMessage("§7Found §f" + name + " §7at §f" + std::to_string(pos.x) + " " +
-                                                    std::to_string(pos.y) + " " + std::to_string(pos.z));
+                    const int worldX = (centreX + dx) * 16 + x;
+                    const int worldZ = (centreZ + dz) * 16 + z;
+
+                    for (int y = bottom; y < top; ++y)
+                    {
+                        const glm::ivec3 pos(worldX, y, worldZ);
+                        Block* block = blockSource->getBlock(pos);
+                        if (!block || !block->toLegacy()) continue;
+                        if (block->toLegacy()->isAir()) continue;
+
+                        const std::string& name = block->toLegacy()->mName;
+                        if (name.empty() || !matches(name)) continue;
+
+                        mFound.push_back({pos, name});
+
+                        const std::string key = std::to_string(pos.x) + "," + std::to_string(pos.y) + "," + std::to_string(pos.z);
+                        if (mNotify.mValue && !mNotified.contains(key))
+                        {
+                            mNotified[key] = NOW;
+                            ChatUtils::displayClientMessage("§7Found §f" + name + " §7at §f" + std::to_string(pos.x) + " " +
+                                                            std::to_string(pos.y) + " " + std::to_string(pos.z));
+                        }
+
+                        if (mFound.size() > 2048) return;
+                    }
                 }
-            }
+        }
 }
 
 void StashFinder::onBaseTick(BaseTickEvent& event)

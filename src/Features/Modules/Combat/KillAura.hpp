@@ -18,7 +18,7 @@ public:
 
     EnumSettingT<TargetMode> mMode = EnumSettingT<TargetMode>("Mode", "How many targets are attacked", TargetMode::Single,
                                                               "Single", "Switch", "Multi");
-    NumberSetting mRange = NumberSetting("Range", "Maximum distance to attack a target from", 6.f, 2.f, 12.f, 0.1f);
+    NumberSetting mRange = NumberSetting("Range", "Maximum distance to attack a target from", 6.f, 2.f, 9999.f, 0.1f);
     NumberSetting mAPS = NumberSetting("APS", "Attacks per second", 10.f, 1.f, 20.f, 0.5f);
     BoolSetting mPlayersOnly = BoolSetting("Players Only", "Only attack players, not mobs", true);
     BoolSetting mThroughWalls = BoolSetting("Through Walls", "Attack targets you cannot see", false);

@@ -9,7 +9,7 @@ class Actor;
 class Aimbot : public ModuleBase<Aimbot>
 {
 public:
-    NumberSetting mRange = NumberSetting("Range", "Maximum distance to aim at a target", 6.f, 2.f, 16.f, 0.5f);
+    NumberSetting mRange = NumberSetting("Range", "Maximum distance to aim at a target", 6.f, 2.f, 9999.f, 0.5f);
     NumberSetting mSpeed = NumberSetting("Speed", "Degrees the view is allowed to move per tick", 35.f, 5.f, 180.f, 5.f);
     NumberSetting mFov = NumberSetting("FOV", "Only aim at targets inside this field of view", 140.f, 30.f, 180.f, 5.f);
     BoolSetting mPlayersOnly = BoolSetting("Players Only", "Only aim at players", true);
