@@ -23,6 +23,7 @@
 
 #include <Features/FeatureManager.hpp>
 #include <Features/GUI/ClickGui.hpp>
+#include <Utils/CrashGuard.hpp>
 #include <Features/GUI/Notifier.hpp>
 #include <Features/GUI/Theme.hpp>
 #include <Features/Modules/Module.hpp>
@@ -94,14 +95,7 @@ namespace ModernGui
         template <typename F>
         void safeGame(F&& fn)
         {
-            __try
-            {
-                fn();
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER)
-            {
-                spdlog::error("[Dropdown] a game call raised an access violation");
-            }
+            CrashGuard::run("Dropdown game call", std::forward<F>(fn));
         }
 
         float dt() { return ImGui::GetIO().DeltaTime; }

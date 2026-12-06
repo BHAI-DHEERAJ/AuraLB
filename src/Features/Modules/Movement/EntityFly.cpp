@@ -12,7 +12,7 @@
 #include <Utils/GameUtils/ActorUtils.hpp>
 #include <Utils/GameUtils/ChatUtils.hpp>
 #include <Utils/Keyboard.hpp>
-#include <spdlog/spdlog.h>
+#include <Utils/CrashGuard.hpp>
 #include <Utils/MiscUtils/MathUtils.hpp>
 
 //
@@ -84,15 +84,7 @@ void EntityFly::onBaseTick(BaseTickEvent& event)
     // input, minecarts no state vector on the client at times), so every single
     // access is guarded. An access violation here used to take the whole game
     // down through the exception filter.
-    __try
-    {
-        tick(event);
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
-        spdlog::error("[EntityFly] a vehicle call raised an access violation, disabling");
-        mHasPos = false;
-    }
+    CrashGuard::run("EntityFly tick", [this, &event]() { tick(event); });
 }
 
 void EntityFly::tick(BaseTickEvent& event)

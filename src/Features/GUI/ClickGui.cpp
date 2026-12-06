@@ -27,6 +27,7 @@
 
 #include <Features/FeatureManager.hpp>
 #include <Features/GUI/ModernDropdown.hpp>
+#include <Utils/CrashGuard.hpp>
 #include <Features/GUI/Theme.hpp>
 #include <Features/Modules/Module.hpp>
 #include <Features/Modules/ModuleManager.hpp>
@@ -104,29 +105,18 @@ namespace ClickGui
         // an access violation and no information.
         ClientInstance* game()
         {
-            __try
-            {
+            ClientInstance* result = nullptr;
+            CrashGuard::run("ClickGui game pointer", [&result]() {
                 ClientInstance* ci = ClientInstance::get();
-                if (ci && ci->getGuiData()) return ci;
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER)
-            {
-                return nullptr;
-            }
-            return nullptr;
+                if (ci && ci->getGuiData()) result = ci;
+            });
+            return result;
         }
 
         template <typename F>
         void safe(const char* what, F&& fn)
         {
-            __try
-            {
-                fn();
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER)
-            {
-                spdlog::error("[ClickGui] {} raised an access violation", what);
-            }
+            CrashGuard::run(what, std::forward<F>(fn));
         }
 
         // ------------------------------------------------------------ helpers

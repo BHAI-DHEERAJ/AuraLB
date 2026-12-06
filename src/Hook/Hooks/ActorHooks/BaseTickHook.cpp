@@ -13,6 +13,7 @@
 #include <SDK/Minecraft/Network/LoopbackPacketSender.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
 #include <spdlog/spdlog.h>
+#include <Utils/CrashGuard.hpp>
 
 std::unique_ptr<Detour> BaseTickHook::mDetour = nullptr;
 
@@ -64,15 +65,10 @@ void BaseTickHook::onBaseTick(Actor* actor)
     // an access violation are caught and logged now, then the tick continues:
     // one broken module costs its own tick, not the game.
     //
-    __try
-    {
+    CrashGuard::run("BaseTick", [actor]() {
         auto holder = nes::make_holder<BaseTickEvent>(actor);
         gFeatureManager->mDispatcher->trigger(holder);
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
-        spdlog::error("[BaseTick] a module raised an access violation during its tick");
-    }
+    });
 
     return oFunc(actor);
 }
