@@ -30,7 +30,8 @@ void Twerk::onBaseTick(BaseTickEvent& event)
     auto* player = event.mActor;
     if (!player) return;
 
-    if (NOW - mLastToggle < static_cast<uint64_t>(mDelay.mValue)) return;
+    // Horion: delay * 20 ticks, which is the same as the seconds setting here
+    if (NOW - mLastToggle < static_cast<uint64_t>(mDelay.mValue * 1000.f)) return;
     mLastToggle = NOW;
 
     mSneaking = !mSneaking;

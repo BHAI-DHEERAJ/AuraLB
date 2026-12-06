@@ -7,7 +7,7 @@
 class Twerk : public ModuleBase<Twerk>
 {
 public:
-    NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two sneaks", 120.f, 20.f, 1000.f, 10.f);
+    NumberSetting mDelay = NumberSetting("Delay", "Seconds between two sneaks", 0.15f, 0.05f, 10.f, 0.05f);
 
     Twerk() : ModuleBase<Twerk>("Twerk", "Crouch Spam", ModuleCategory::Movement, 0, false)
     {
@@ -22,7 +22,7 @@ public:
     void onDisable() override;
     void onBaseTick(class BaseTickEvent& event);
 
-    std::string getSettingDisplay() override { return std::to_string(static_cast<int>(mDelay.mValue)) + "ms"; }
+    std::string getSettingDisplay() override { return std::to_string(mDelay.mValue).substr(0, 4) + "s"; }
 
 private:
     uint64_t mLastToggle = 0;
