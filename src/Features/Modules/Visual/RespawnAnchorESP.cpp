@@ -9,6 +9,7 @@
 #include <SDK/Minecraft/Actor/Actor.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 #include <SDK/Minecraft/World/Block.hpp>
+#include <SDK/Minecraft/World/BlockLegacy.hpp>
 #include <SDK/Minecraft/World/BlockSource.hpp>
 #include <SDK/Minecraft/World/Level.hpp>
 #include <Utils/MiscUtils/ColorUtils.hpp>
@@ -68,7 +69,7 @@ void RespawnAnchorESP::scanChunk(int chunkX, int chunkZ)
                 auto* legacy = block->toLegacy();
                 if (!legacy || legacy->isAir()) continue;
 
-                const std::string& name = legacy->mName;
+                std::string name = legacy->mName;
                 if (name.empty()) continue;
 
                 const bool anchor = name.find("respawn_anchor") != std::string::npos;
