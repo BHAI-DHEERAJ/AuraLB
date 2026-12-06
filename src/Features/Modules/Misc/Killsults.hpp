@@ -14,13 +14,12 @@ public:
 
     enum class KillSound {
         None,
-        PopDing,
-        Cash
+        PopDing
     };
 
     EnumSettingT<Mode> mMode = EnumSettingT<Mode>("Mode", "The mode of the killsults module", Mode::None, "None", "Custom");
     BoolSetting mAutoGG = BoolSetting("Auto GG", "Whether or not to send a message when you get a kill", false);
-    EnumSettingT<KillSound> mKillSound = EnumSettingT<KillSound>("Kill Sound", "The sound to play when you get a kill", KillSound::None, "None", "Pop+Ding", "Cash");
+    EnumSettingT<KillSound> mKillSound = EnumSettingT<KillSound>("Kill Sound", "The sound to play when you get a kill", KillSound::None, "None", "Pop+Ding");
     NumberSetting mSoundVolume = NumberSetting("Sound Volume", "The volume of the kill sound", 1.0f, 0.0f, 1.0f, 0.01f);
     BoolSetting mShowNotification = BoolSetting("Show Notification", "Whether or not to show a notification when you get a kill", true);
 

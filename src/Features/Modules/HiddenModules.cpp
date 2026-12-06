@@ -42,8 +42,6 @@ const std::vector<std::string>& HiddenModules::getNameList()
         "Freecam",
 
         // Misc
-        "ToggleSounds",
-        "KickSounds",
         "AutoQueue",
         "AntiCheatDetector",
         "Friends",

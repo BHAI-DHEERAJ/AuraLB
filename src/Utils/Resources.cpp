@@ -5,16 +5,6 @@
 void ResourceLoader::loadResources() {
     ImFontConfig font_config;
     font_config.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_NoHinting;
-    auto cash_wav = GET_RESOURCE(cash_wav);
-    Resources.emplace("cash.wav", cash_wav);
-    auto cash_register_sound_wav = GET_RESOURCE(cash_register_sound_wav);
-    Resources.emplace("cash_register_sound.wav", cash_register_sound_wav);
-    auto celestial_off_wav = GET_RESOURCE(celestial_off_wav);
-    Resources.emplace("celestial_off.wav", celestial_off_wav);
-    auto celestial_on_wav = GET_RESOURCE(celestial_on_wav);
-    Resources.emplace("celestial_on.wav", celestial_on_wav);
-    auto fard_wav = GET_RESOURCE(fard_wav);
-    Resources.emplace("fard.wav", fard_wav);
     auto fonts_Comfortaa_Bold_ttf = GET_RESOURCE(fonts_Comfortaa_Bold_ttf);
     Resources.emplace("comfortaa_bold", fonts_Comfortaa_Bold_ttf);
     FontHelper::Fonts.emplace("comfortaa_bold", ImGui::GetIO().Fonts->AddFontFromMemoryTTF(fonts_Comfortaa_Bold_ttf.data2(), fonts_Comfortaa_Bold_ttf.size(), 20, &font_config));
@@ -63,24 +53,12 @@ void ResourceLoader::loadResources() {
     Resources.emplace("tenacity_icons", fonts_Tenacity_Icons_ttf);
     FontHelper::Fonts.emplace("tenacity_icons", ImGui::GetIO().Fonts->AddFontFromMemoryTTF(fonts_Tenacity_Icons_ttf.data2(), fonts_Tenacity_Icons_ttf.size(), 20, &font_config));
     FontHelper::Fonts.emplace("tenacity_icons_large", ImGui::GetIO().Fonts->AddFontFromMemoryTTF(fonts_Tenacity_Icons_ttf.data2(), fonts_Tenacity_Icons_ttf.size(), 42, &font_config));
-    auto mariodeath_wav = GET_RESOURCE(mariodeath_wav);
-    Resources.emplace("mariodeath.wav", mariodeath_wav);
     auto notch_png = GET_RESOURCE(notch_png);
     Resources.emplace("notch.png", notch_png);
-    auto nursultan_off_wav = GET_RESOURCE(nursultan_off_wav);
-    Resources.emplace("nursultan_off.wav", nursultan_off_wav);
-    auto nursultan_on_wav = GET_RESOURCE(nursultan_on_wav);
-    Resources.emplace("nursultan_on.wav", nursultan_on_wav);
     auto seven_days_png = GET_RESOURCE(seven_days_png);
     Resources.emplace("seven_days.png", seven_days_png);
     auto skinblinker_txt = GET_RESOURCE(skinblinker_txt);
     Resources.emplace("skinblinker.txt", skinblinker_txt);
-    auto smooth_off_wav = GET_RESOURCE(smooth_off_wav);
-    Resources.emplace("smooth_off.wav", smooth_off_wav);
-    auto smooth_on_wav = GET_RESOURCE(smooth_on_wav);
-    Resources.emplace("smooth_on.wav", smooth_on_wav);
-    auto windows_background_wav = GET_RESOURCE(windows_background_wav);
-    Resources.emplace("windows_background.wav", windows_background_wav);
     auto yo_at_here_gif = GET_RESOURCE(yo_at_here_gif);
     Resources.emplace("yo_at_here.gif", yo_at_here_gif);
 }

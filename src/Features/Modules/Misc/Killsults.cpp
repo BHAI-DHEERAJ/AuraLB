@@ -96,11 +96,6 @@ void Killsults::onPacketInEvent(PacketInEvent& event)
             if (mKillSound.mValue == KillSound::PopDing)
             {
                 ClientInstance::get()->playUi("random.orb", mSoundVolume.mValue, 1.0f);
-                ClientInstance::get()->playUi("firework.blast", mSoundVolume.mValue, 1.0f);
-            }
-            else if (mKillSound.mValue == KillSound::Cash)
-            {
-                SoundUtils::playSoundFromEmbeddedResource("cash_register_sound.wav", mSoundVolume.mValue);
             }
 
             if (mShowNotification.mValue)
