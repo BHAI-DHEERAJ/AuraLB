@@ -77,7 +77,11 @@ bool RenderUtils::worldToScreen(glm::vec3 pos, ImVec2& screenPos)
     if (!gui) return false;
 
     glm::vec2 resolution = gui->mResolution;
-    if (resolution.x <= 0.f || resolution.y <= 0.f) resolution = ImGui::GetIO().DisplaySize;
+    if (resolution.x <= 0.f || resolution.y <= 0.f)
+    {
+        const ImVec2 display = ImGui::GetIO().DisplaySize;
+        resolution = glm::vec2(display.x, display.y);
+    }
 
     // If the frame transform has never been filled (the setup hook did not run
     // yet, or the game renders with a different path) the camera state is taken
