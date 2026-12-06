@@ -23,7 +23,7 @@ public:
     BoolSetting mTimer = BoolSetting("Timer Boost", "Apply a tick rate boost", false);
     NumberSetting mTimerSpeed = NumberSetting("Timer Speed", "The tick rate used on the timer boost", 30.f, 20.f, 100.f, 1.f);
 
-    Speed() : ModuleBase<Speed>("Speed", "Speed up!", ModuleCategory::Movement, 0, false)
+    Speed() : ModuleBase<Speed>("Speed", "Speed up!", ModuleCategory::Movement, VK_NUMPAD2, false)
     {
         addSettings(&mMode, &mSpeed, &mFriction, &mOnlyOnGround, &mTimer, &mTimerSpeed);
         VISIBILITY_CONDITION(mFriction, mMode.mValue == Mode::Friction);

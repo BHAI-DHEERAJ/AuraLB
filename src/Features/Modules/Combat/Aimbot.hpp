@@ -1,5 +1,5 @@
 #pragma once
-// Aimbot - smoothly rotates your view towards the closest target.
+// Aimbot - Horion's aimbot, with its exact switches and its turn-delta maths.
 
 #include <Features/Modules/Module.hpp>
 #include <Features/Modules/Setting.hpp>
@@ -9,15 +9,23 @@ class Actor;
 class Aimbot : public ModuleBase<Aimbot>
 {
 public:
-    NumberSetting mRange = NumberSetting("Range", "Maximum distance to aim at a target", 6.f, 2.f, 9999.f, 0.5f);
-    NumberSetting mSpeed = NumberSetting("Speed", "Degrees the view is allowed to move per tick", 35.f, 5.f, 180.f, 5.f);
-    NumberSetting mFov = NumberSetting("FOV", "Only aim at targets inside this field of view", 140.f, 30.f, 180.f, 5.f);
-    BoolSetting mPlayersOnly = BoolSetting("Players Only", "Only aim at players", true);
-    BoolSetting mHoldAttack = BoolSetting("Only While Attacking", "Only aim while the attack button is held", true);
+    NumberSetting mRange = NumberSetting("Range", "Aim range", 5.f, 3.f, 8.f, 0.1f);
+    BoolSetting mRequireClick = BoolSetting("Require click", "Only aim while the attack button is down", false);
+    BoolSetting mSwordsOnly = BoolSetting("Only swords/axes", "Only aim while holding a sword or an axe", false);
+    BoolSetting mVertical = BoolSetting("Vertical", "Also aim up and down", true);
+    NumberSetting mHorizontalSpeed = NumberSetting("Horizontal Speed", "How fast the view turns", 45.f, 10.f, 90.f, 1.f);
+    NumberSetting mVerticalSpeed = NumberSetting("Vertical Speed", "How fast the view pitches", 45.f, 10.f, 90.f, 1.f);
+    NumberSetting mHorizontalRange = NumberSetting("Horizontal Range", "Only aim at targets inside this yaw angle", 90.f,
+                                                  20.f, 180.f, 1.f);
+    NumberSetting mVerticalRange = NumberSetting("Vertical Range", "Only aim at targets inside this pitch angle", 90.f,
+                                                20.f, 180.f, 1.f);
+    BoolSetting mAimLock = BoolSetting("Aim Lock", "Snap straight onto the target", false);
 
-    Aimbot() : ModuleBase<Aimbot>("Aimbot", "Automatically aims at the nearest entity", ModuleCategory::Combat, 0, false)
+    Aimbot() : ModuleBase<Aimbot>("Aimbot", "Automatically aims at the nearest entity", ModuleCategory::Combat, 0,
+                                  false)
     {
-        addSettings(&mRange, &mSpeed, &mFov, &mPlayersOnly, &mHoldAttack);
+        addSettings(&mRange, &mRequireClick, &mSwordsOnly, &mVertical, &mHorizontalSpeed, &mVerticalSpeed,
+                    &mHorizontalRange, &mVerticalRange, &mAimLock);
         mNames = {{Lowercase, "aimbot"},
                   {LowercaseSpaced, "aim bot"},
                   {Normal, "Aimbot"},
@@ -28,9 +36,6 @@ public:
     void onDisable() override;
     void onBaseTick(class BaseTickEvent& event);
 
-    std::string getSettingDisplay() override { return std::to_string(static_cast<int>(mSpeed.mValue)) + " dps"; }
-
 private:
-    Actor* findTarget(Actor* localPlayer);
-    static float wrapAngle(float angle);
+    Actor* mTarget = nullptr;
 };

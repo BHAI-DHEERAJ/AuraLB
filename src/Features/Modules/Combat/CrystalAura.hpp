@@ -18,7 +18,7 @@ public:
     BoolSetting mEnhancedDestroy = BoolSetting("Enhance Destroy", "Pop crystals near the target too", false);
     BoolSetting mPreview = BoolSetting("Preview", "Draw the block a crystal would go on", false);
 
-    CrystalAura() : ModuleBase<CrystalAura>("CrystalAura", "Destroys nearby Crystals", ModuleCategory::Combat, 0, false)
+    CrystalAura() : ModuleBase<CrystalAura>("CrystalAura", "Destroys nearby Crystals", ModuleCategory::Combat, VK_NUMPAD0, false)
     {
         addSettings(&mRange, &mCrystalRange, &mPlaceRange, &mPlayerRange, &mAutoSelect, &mAutoPlace,
                     &mEnhancedPlace, &mEnhancedDestroy, &mPreview);

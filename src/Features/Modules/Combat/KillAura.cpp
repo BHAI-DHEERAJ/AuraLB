@@ -2,128 +2,213 @@
 
 #include <Features/FeatureManager.hpp>
 #include <Features/Events/BaseTickEvent.hpp>
+#include <Features/Events/PacketOutEvent.hpp>
 #include <Features/Events/RenderEvent.hpp>
+#include <Features/Modules/Player/AntiBot.hpp>
+#include <Features/Modules/Combat/Teams.hpp>
+#include <SDK/Minecraft/Actor/ActorType.hpp>
+#include <SDK/Minecraft/Actor/Components/AABBShapeComponent.hpp>
+#include <SDK/Minecraft/Actor/Components/ActorTypeComponent.hpp>
+#include <SDK/Minecraft/Actor/Components/MobHurtTimeComponent.hpp>
+#include <SDK/Minecraft/Inventory/Item.hpp>
+#include <SDK/Minecraft/Inventory/ItemStack.hpp>
+#include <SDK/Minecraft/Inventory/PlayerInventory.hpp>
+#include <SDK/Minecraft/Inventory/SimpleContainer.hpp>
+#include <SDK/Minecraft/Network/Packets/MovePlayerPacket.hpp>
 #include <SDK/Minecraft/Actor/Actor.hpp>
 #include <SDK/Minecraft/Actor/GameMode.hpp>
 #include <SDK/Minecraft/Actor/Components/ActorRotationComponent.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 #include <Utils/GameUtils/ActorUtils.hpp>
+#include <algorithm>
+
 #include <Utils/GameUtils/ChatUtils.hpp>
 #include <Utils/MiscUtils/ColorUtils.hpp>
 #include <Utils/MiscUtils/MathUtils.hpp>
 #include <Utils/MiscUtils/RenderUtils.hpp>
 
+
+//
+// Horion's Killaura runs on its player tick with a counter: every tick the target
+// list is rebuilt, and once the counter passes `delay` a swing and an attack go
+// out. The list is sorted by distance, and a single aura only hits the closest
+// one while MultiAura walks the whole list.
+//
 void KillAura::onEnable()
 {
+    mDelayCounter = 0;
+    mHasSilent = false;
     gFeatureManager->mDispatcher->listen<BaseTickEvent, &KillAura::onBaseTick>(this);
     gFeatureManager->mDispatcher->listen<RenderEvent, &KillAura::onRender>(this);
+    gFeatureManager->mDispatcher->listen<PacketOutEvent, &KillAura::onPacketOut>(this);
 }
 
 void KillAura::onDisable()
 {
     gFeatureManager->mDispatcher->deafen<BaseTickEvent, &KillAura::onBaseTick>(this);
     gFeatureManager->mDispatcher->deafen<RenderEvent, &KillAura::onRender>(this);
-    mTarget = nullptr;
-    mLastTarget = nullptr;
+    gFeatureManager->mDispatcher->deafen<PacketOutEvent, &KillAura::onPacketOut>(this);
+    mTargets.clear();
+    mHasSilent = false;
 }
 
-Actor* KillAura::findTarget(Actor* localPlayer)
+bool KillAura::isValid(Actor* self, Actor* target) const
 {
-    if (!localPlayer) return nullptr;
+    if (!self || !target || target == self) return false;
+    if (self->isDead() || target->isDead()) return false;
+    if (target->getHealth() <= 0.f) return false;
+    if (AntiBot::isBot(target)) return false;
+    if (Teams::isTeammate(target, self)) return false;
 
-    auto actors = ActorUtils::getActorList(mPlayersOnly.mValue, true);
-    Actor* best = nullptr;
-    float bestDistance = FLT_MAX;
+    auto* type = target->getActorTypeComponent();
+    if (!type) return false;
 
-    for (auto* actor : actors)
+    // Horion skips XP orbs and arrows in both modes
+    if (type->mType == ActorType::Experience) return false;
+    if (type->mType == ActorType::Arrow) return false;
+
+    if (!mMobAura.mValue)
     {
-        if (!actor || actor == localPlayer) continue;
-        if (actor->getHealth() <= 0.f) continue;
-
-        const float distance = actor->distanceTo(localPlayer);
-        if (distance > mRange.mValue) continue;
-        if (!mThroughWalls.mValue && !localPlayer->canSee(actor)) continue;
-
-        // switch mode keeps attacking the newest target until it dies or leaves
-        // range, single mode sticks to one target as well, multi mode always
-        // picks the closest one.
-        if (mMode.mValue == TargetMode::Multi)
-        {
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = actor;
-            }
-        }
-        else if (mTarget && mTarget != localPlayer && mTarget->getHealth() > 0.f &&
-                 mTarget->distanceTo(localPlayer) <= mRange.mValue)
-        {
-            best = mTarget;
-        }
-        else if (distance < bestDistance)
-        {
-            bestDistance = distance;
-            best = actor;
-        }
+        // players only: Horion uses Target::isValidTarget, which filters mobs,
+        // items, bots and friends
+        if (!target->isPlayer()) return false;
+    }
+    else
+    {
+        // Horion's mob aura skips items, NPCs and anything with a zero hitbox
+        if (type->mType == ActorType::ItemEntity) return false;
+        if (target->getHealth() <= 0.f) return false;
+        if (auto* shape = target->getAABBShapeComponent())
+            if (shape->mWidth <= 0.01f || shape->mHeight <= 0.01f) return false;
     }
 
-    return best;
+    if (mHurtTime.mValue)
+        if (auto* hurt = target->getMobHurtTimeComponent())
+            if (hurt->mHurtTime > 0) return false;
+
+    return target->distanceTo(self) <= mRange.mValue;
 }
 
-void KillAura::attack(Actor* localPlayer, Actor* target)
+std::vector<Actor*> KillAura::gatherTargets(Actor* self)
 {
-    if (!localPlayer || !target) return;
+    std::vector<Actor*> out;
+    auto* mod = gFeatureManager && gFeatureManager->mModuleManager
+                    ? gFeatureManager->mModuleManager->getModule<KillAura>()
+                    : nullptr;
+    if (!mod || !mod->mEnabled || !self) return out;
 
-    if (mSwing.mValue) localPlayer->swing(ActorSwingSource::Attack);
+    for (auto* actor : ActorUtils::getActorList(false, false))
+        if (mod->isValid(self, actor)) out.push_back(actor);
 
-    if (auto* gameMode = localPlayer->getGameMode()) gameMode->attack(*target);
+    std::sort(out.begin(), out.end(), [self](Actor* a, Actor* b) {
+        return a->distanceTo(self) < b->distanceTo(self);
+    });
+    return out;
+}
+
+void KillAura::findWeapon(Actor* self)
+{
+    auto* supplies = self ? self->getSupplies() : nullptr;
+    auto* inventory = supplies ? supplies->getContainer() : nullptr;
+    if (!inventory) return;
+
+    int best = -1;
+    for (int slot = 0; slot < 9; ++slot)
+    {
+        auto* stack = inventory->getItem(slot);
+        if (!stack || !stack->getItem()) continue;
+        auto* item = stack->getItem();
+        // Horion compares the attack damage; the item name is the closest thing
+        // this sdk exposes, so a sword beats an axe beats anything else
+        const bool sword = item->mName.find("sword") != std::string::npos;
+        const bool axe = item->mName.find("axe") != std::string::npos;
+        if (sword) { best = slot; break; }
+        if (axe && best < 0) best = slot;
+    }
+
+    if (best >= 0 && best != supplies->mSelectedSlot) supplies->mSelectedSlot = best;
+}
+
+void KillAura::faceTarget(Actor* self, Actor* target)
+{
+    auto* rotation = self->getActorRotationComponent();
+    if (!rotation || !target) return;
+
+    const glm::vec2 rots = MathUtils::getRots(*self->getPos(), target->getAABB());
+    if (mSilentRotations.mValue)
+    {
+        mSilentAngle = glm::vec2(rots.x, rots.y);
+        mHasSilent = true;
+        return;
+    }
+
+    rotation->mYaw = rots.y;
+    rotation->mPitch = rots.x;
+    rotation->mOldYaw = rots.y;
+    rotation->mOldPitch = rots.x;
 }
 
 void KillAura::onBaseTick(BaseTickEvent& event)
 {
-    Actor* localPlayer = event.mActor;
-    if (!localPlayer) return;
+    auto* self = event.mActor;
+    if (!self) return;
 
-    mTarget = findTarget(localPlayer);
-
-    if (mTarget && mTarget != mLastTarget && mNotify.mValue)
-        ChatUtils::displayClientMessage("§7Target: §f" + mTarget->getRawName());
-
-    mLastTarget = mTarget;
-    if (!mTarget) return;
-
-    if (mFaceTarget.mValue)
+    mTargets = gatherTargets(self);
+    if (mTargets.empty())
     {
-        if (auto* rotation = localPlayer->getActorRotationComponent())
-        {
-            const glm::vec2 rots = MathUtils::getRots(*localPlayer->getPos(), mTarget->getAABB());
-            rotation->mYaw = rots.y;
-            rotation->mPitch = rots.x;
-            rotation->mOldYaw = rots.y;
-            rotation->mOldPitch = rots.x;
-        }
+        mHasSilent = false;
+        return;
     }
 
-    const float aps = mAPS.mValue > 0.f ? mAPS.mValue : 10.f;
-    const uint64_t delay = static_cast<uint64_t>(1000.f / aps);
-    if (NOW - mLastAttack < delay) return;
+    if (mAutoWeapon.mValue) findWeapon(self);
 
-    mLastAttack = NOW;
-    attack(localPlayer, mTarget);
+    if (mRotations.mValue) faceTarget(self, mTargets.front());
+
+    if (++mDelayCounter < static_cast<int>(mDelay.mValue)) return;
+    mDelayCounter = 0;
+
+    if (mMultiAura.mValue)
+    {
+        for (auto* target : mTargets)
+        {
+            self->swing(ActorSwingSource::Attack);
+            if (auto* gameMode = self->getGameMode()) gameMode->attack(*target);
+        }
+    }
+    else
+    {
+        self->swing(ActorSwingSource::Attack);
+        if (auto* gameMode = self->getGameMode()) gameMode->attack(*mTargets.front());
+    }
+}
+
+void KillAura::onPacketOut(PacketOutEvent& event)
+{
+    if (!mRotations.mValue || !mSilentRotations.mValue || !mHasSilent) return;
+
+    if (auto* move = event.getPacket<MovePlayerPacket>())
+    {
+        move->mRot = mSilentAngle;
+        move->mYHeadRot = mSilentAngle.y;
+    }
 }
 
 void KillAura::onRender(RenderEvent& event)
 {
-    if (!mVisuals.mValue || !mTarget) return;
-
-    glm::vec3 targetPos = *mTarget->getPos();
-    targetPos.y += 1.0f;
-
-    ImVec2 screenPos{};
-    if (!RenderUtils::worldToScreen(targetPos, screenPos)) return;
+    if (mTargets.empty()) return;
 
     auto* drawList = ImGui::GetBackgroundDrawList();
+    if (!drawList) return;
+
     const ImColor accent = ColorUtils::getThemedColor(0);
-    drawList->AddCircle(ImVec2(screenPos.x, screenPos.y), 8.f, accent, 24, 1.6f);
-    drawList->AddCircleFilled(ImVec2(screenPos.x, screenPos.y), 2.2f, accent, 12);
+    for (auto* target : mTargets)
+    {
+        if (!target) continue;
+        glm::vec3 pos = *target->getPos();
+        pos.y += 1.f;
+
+        ImVec2 screen{};
+        if (!RenderUtils::worldToScreen(pos, screen)) continue;
+        drawList->AddCircle(ImVec2(screen.x, screen.y), 8.f, accent, 24, 1.6f);
+    }
 }

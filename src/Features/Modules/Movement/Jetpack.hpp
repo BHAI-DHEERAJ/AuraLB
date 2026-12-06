@@ -11,7 +11,7 @@ public:
     NumberSetting mThrust = NumberSetting("Thrust", "Upward speed while jumping", 0.5f, 0.1f, 2.f, 0.05f);
     BoolSetting mBypass = BoolSetting("Bypass", "Slow the ascent down to look like a jump", true);
 
-    Jetpack() : ModuleBase<Jetpack>("Jetpack", "Fly around like you had a Jetpack!", ModuleCategory::Movement, 0,
+    Jetpack() : ModuleBase<Jetpack>("Jetpack", "Fly around like you had a Jetpack!", ModuleCategory::Movement, 'F',
                                     false)
     {
         addSettings(&mSpeed, &mThrust, &mBypass);

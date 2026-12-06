@@ -11,7 +11,7 @@ public:
     BoolSetting mMovement = BoolSetting("Movement", "Drop every movement packet", false);
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two drops", 50.f, 0.f, 500.f, 10.f);
 
-    NoPacket() : ModuleBase<NoPacket>("NoPacket", "Prevents you from sending InventoryTransaction packets", ModuleCategory::Misc, 0, false)
+    NoPacket() : ModuleBase<NoPacket>("NoPacket", "Prevents you from sending InventoryTransaction packets", ModuleCategory::Misc, VK_NUMPAD7, false)
     {
         addSettings(&mRotations, &mMovement, &mDelay);
         mNames = {{Lowercase, "nopacket"},

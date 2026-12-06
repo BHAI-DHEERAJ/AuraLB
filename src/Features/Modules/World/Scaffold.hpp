@@ -13,7 +13,7 @@ public:
     BoolSetting mTower = BoolSetting("Tower", "Place blocks under you while jumping", true);
     BoolSetting mSneak = BoolSetting("Sneak", "Hold sneak so the block edges are visible", true);
 
-    Scaffold() : ModuleBase<Scaffold>("Scaffold", "Automatically build blocks beneath you", ModuleCategory::World, 0, false)
+    Scaffold() : ModuleBase<Scaffold>("Scaffold", "Automatically build blocks beneath you", ModuleCategory::World, VK_NUMPAD1, false)
     {
         addSettings(&mDelay, &mTower, &mSneak);
         mNames = {{Lowercase, "scaffold"},

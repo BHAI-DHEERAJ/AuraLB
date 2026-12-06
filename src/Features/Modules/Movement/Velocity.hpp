@@ -7,9 +7,11 @@
 class Velocity : public ModuleBase<Velocity>
 {
 public:
-    NumberSetting mHorizontal = NumberSetting("Horizontal", "Percentage of horizontal knockback kept", 0.f, 0.f, 100.f,
-                                              1.f);
-    NumberSetting mVertical = NumberSetting("Vertical", "Percentage of vertical knockback kept", 0.f, 0.f, 100.f, 1.f);
+    // Horion names these "Linear Modifier" and "Height Modifier", both 0-1
+    NumberSetting mHorizontal = NumberSetting("Linear Modifier", "Percentage of horizontal knockback kept", 0.f, 0.f,
+                                              100.f, 1.f);
+    NumberSetting mVertical = NumberSetting("Height Modifier", "Percentage of vertical knockback kept", 0.f, 0.f, 100.f,
+                                            1.f);
     BoolSetting mOnlyCombat = BoolSetting("Only Combat", "Only modify knockback from hits", true);
     BoolSetting mNotify = BoolSetting("Debug", "Log every knockback that was modified", false);
 

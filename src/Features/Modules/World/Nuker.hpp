@@ -12,7 +12,7 @@ public:
     BoolSetting mOresOnly = BoolSetting("Ores Only", "Only break ore blocks", false);
     BoolSetting mFlatten = BoolSetting("Flatten", "Only break blocks above your feet", false);
 
-    Nuker() : ModuleBase<Nuker>("Nuker", "Break multiple blocks at once", ModuleCategory::World, 0, false)
+    Nuker() : ModuleBase<Nuker>("Nuker", "Break multiple blocks at once", ModuleCategory::World, VK_NUMPAD5, false)
     {
         addSettings(&mRadius, &mDelay, &mOresOnly, &mFlatten);
         mNames = {{Lowercase, "nuker"}, {LowercaseSpaced, "nuker"}, {Normal, "Nuker"}, {NormalSpaced, "Nuker"}};

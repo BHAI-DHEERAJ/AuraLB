@@ -16,7 +16,7 @@ public:
     EnumSettingT<Mode> mMode = EnumSettingT<Mode>("Mode", "Spoof: send a ground flag. Reset: reset the fall distance",
                                                   Mode::Spoof, "Spoof", "Reset");
 
-    NoFall() : ModuleBase<NoFall>("NoFall", "Prevents you from taking falldamage", ModuleCategory::Movement, 0, false)
+    NoFall() : ModuleBase<NoFall>("NoFall", "Prevents you from taking falldamage", ModuleCategory::Movement, VK_NUMPAD3, false)
     {
         addSettings(&mMode);
         mNames = {{Lowercase, "nofall"},

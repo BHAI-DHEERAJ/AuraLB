@@ -1,20 +1,22 @@
 #pragma once
-// ChestAura - highlights and counts the containers around you.
+// ChestAura - opens the chests around you, Horion's module of the same name.
 
 #include <Features/Modules/Module.hpp>
 #include <Features/Modules/Setting.hpp>
 
+#include <vector>
+
+#include <Utils/Structs.hpp>
+
 class ChestAura : public ModuleBase<ChestAura>
 {
 public:
-    NumberSetting mRange = NumberSetting("Range", "Radius that is checked", 6.f, 2.f, 24.f, 1.f);
-    NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two scans", 800.f, 100.f, 5000.f, 100.f);
-    BoolSetting mThroughWalls = BoolSetting("Through Walls", "Also count containers you cannot see", true);
-    BoolSetting mNotify = BoolSetting("Notify", "Report new containers in chat", true);
+    NumberSetting mRange = NumberSetting("Range", "Radius that is checked", 4.f, 1.f, 10.f, 1.f);
+    BoolSetting mEnderChests = BoolSetting("EnderChests", "Also open ender chests", false);
 
     ChestAura() : ModuleBase<ChestAura>("ChestAura", "Aura for opening chests", ModuleCategory::Player, 0, false)
     {
-        addSettings(&mRange, &mDelay, &mThroughWalls, &mNotify);
+        addSettings(&mRange, &mEnderChests);
         mNames = {{Lowercase, "chestaura"},
                   {LowercaseSpaced, "chest aura"},
                   {Normal, "ChestAura"},
@@ -28,6 +30,7 @@ public:
     std::string getSettingDisplay() override { return std::to_string(static_cast<int>(mRange.mValue)) + "m"; }
 
 private:
-    uint64_t mLastScan = 0;
-    int mLastCount = 0;
+    // Horion remembers which chests it has opened so it does not spam a container
+    // it already has open.
+    std::vector<glm::ivec3> mOpened;
 };

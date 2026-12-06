@@ -15,7 +15,7 @@ public:
     BoolSetting mChests = BoolSetting("Chests", "Destroy chests", false);
     BoolSetting mBarrels = BoolSetting("Barrels", "Destroy barrels", false);
 
-    Fucker() : ModuleBase<Fucker>("Fucker", "Destroys certain blocks around you", ModuleCategory::Misc, 0, false)
+    Fucker() : ModuleBase<Fucker>("Fucker", "Destroys certain blocks around you", ModuleCategory::Misc, VK_NUMPAD9, false)
     {
         addSettings(&mRange, &mBeds, &mEggs, &mCakes, &mTreasures, &mChests, &mBarrels);
         mNames = {{Lowercase, "fucker"}, {LowercaseSpaced, "fucker"}, {Normal, "Fucker"}, {NormalSpaced, "Fucker"}};

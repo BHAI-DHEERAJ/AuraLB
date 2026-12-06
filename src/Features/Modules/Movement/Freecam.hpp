@@ -11,7 +11,7 @@ public:
     BoolSetting mNotify = BoolSetting("Notify", "Show a chat message while active", true);
     BoolSetting mHideBody = BoolSetting("Hide Body", "Keep the player frozen where freecam started", true);
 
-    Freecam() : ModuleBase<Freecam>("Freecam", "Move your cam without moving the player", ModuleCategory::Misc, 0, false)
+    Freecam() : ModuleBase<Freecam>("Freecam", "Move your cam without moving the player", ModuleCategory::Misc, 'V', false)
     {
         addSettings(&mSpeed, &mNotify, &mHideBody);
         mNames = {{Lowercase, "freecam"},
