@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,9 @@ namespace Notifier
         };
 
         std::vector<Toast> gToasts;
+        // Notifications are pushed from the tick thread while the render thread
+        // walks the list, so every access goes through this lock.
+        std::mutex gMutex;
         constexpr size_t kMaxToasts = 6;
         constexpr float kWidth = 268.f;
         constexpr float kPadX = 12.f;
@@ -86,26 +90,32 @@ namespace Notifier
 
     void init()
     {
+        std::lock_guard<std::mutex> lock(gMutex);
         gToasts.clear();
     }
 
     void shutdown()
     {
+        std::lock_guard<std::mutex> lock(gMutex);
         gToasts.clear();
     }
 
     void clear()
     {
+        std::lock_guard<std::mutex> lock(gMutex);
         gToasts.clear();
     }
 
     bool isVisible()
     {
+        std::lock_guard<std::mutex> lock(gMutex);
         return !gToasts.empty();
     }
 
     void push(const std::string& message, Notification::Type type, float duration)
     {
+        std::lock_guard<std::mutex> lock(gMutex);
+
         // the same message twice in a row only refreshes the existing toast
         for (auto& toast : gToasts)
         {
@@ -130,6 +140,7 @@ namespace Notifier
 
     void onRender()
     {
+        std::lock_guard<std::mutex> lock(gMutex);
         if (gToasts.empty()) return;
         if (!ImGui::GetCurrentContext()) return;
 
@@ -138,6 +149,7 @@ namespace Notifier
         if (!font) font = FontHelper::getFont(false, false, false);
         if (!font) font = ImGui::GetFont();
         if (!dl || !font) return;
+        if (font->ContainerAtlas == nullptr) return;
         ImGui::SetCurrentFont(font);
 
         const ImVec2 screen = ImGui::GetIO().DisplaySize;

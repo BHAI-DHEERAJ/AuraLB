@@ -2,6 +2,7 @@
 #include "EjectOverlay.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <string>
 
@@ -9,34 +10,48 @@
 #include <Features/GUI/Notifier.hpp>
 #include <Features/GUI/Theme.hpp>
 #include <Utils/FontHelper.hpp>
-#include <Utils/Keyboard.hpp>
 
 namespace EjectOverlay
 {
     namespace
     {
         constexpr float kHoldSeconds = 1.5f;
-        float gHold = 0.f;      // 0 .. kHoldSeconds
+        float gHold = 0.f;   // 0 .. kHoldSeconds
         bool gFired = false;
 
-        bool ctrlDown()
-        {
-            return Keyboard::mPressedKeys[VK_CONTROL] || Keyboard::mPressedKeys[VK_LCONTROL] ||
-                   Keyboard::mPressedKeys[VK_RCONTROL];
-        }
-
-        bool lDown() { return Keyboard::mPressedKeys['L']; }
+        // Written by the window procedure thread, read by the render thread.
+        std::atomic<bool> gCtrl{false};
+        std::atomic<bool> gL{false};
     } // namespace
 
     bool isHolding()
     {
-        return ctrlDown() && lDown();
+        return gCtrl.load(std::memory_order_relaxed) && gL.load(std::memory_order_relaxed);
+    }
+
+    void onKey(int vk, bool down)
+    {
+        switch (vk)
+        {
+        case VK_CONTROL:
+        case VK_LCONTROL:
+        case VK_RCONTROL:
+            gCtrl.store(down, std::memory_order_relaxed);
+            break;
+        case 'L':
+            gL.store(down, std::memory_order_relaxed);
+            break;
+        default:
+            break;
+        }
     }
 
     void reset()
     {
         gHold = 0.f;
         gFired = false;
+        gCtrl.store(false, std::memory_order_relaxed);
+        gL.store(false, std::memory_order_relaxed);
     }
 
     void onRender()

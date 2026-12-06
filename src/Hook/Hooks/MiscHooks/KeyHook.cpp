@@ -7,6 +7,7 @@
 #include <AuraLB.hpp>
 #include <Features/Events/KeyEvent.hpp>
 #include <Features/GUI/ClickGui.hpp>
+#include <Features/GUI/EjectOverlay.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 
 std::unique_ptr<Detour> KeyHook::mDetour = nullptr;
@@ -133,6 +134,10 @@ void KeyHook::onKey(uint32_t key, bool isDown)
     }
 
     Keyboard::mPressedKeys[key] = isDown;
+
+    // the eject overlay keeps its own atomic copy of CTRL + L, the render
+    // thread is not allowed to read the keyboard map directly
+    EjectOverlay::onKey((int)key, isDown);
 
 
     auto holder = nes::make_holder<KeyEvent>(key, isDown);

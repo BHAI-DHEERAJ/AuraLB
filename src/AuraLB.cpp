@@ -255,10 +255,10 @@ void AuraLB::initInternal(HMODULE hModule)
     ClientInstance::get()->getMinecraftGame()->playUi("beacon.activate", 1, 1.0f);
     ChatUtils::displayClientMessage("Initialized!");
 
-    // the on screen welcome toast, shown as soon as the client is injected
-    NotifyUtils::notify("AuraLB injected!", 6.0f, Notification::Type::Info);
-    NotifyUtils::notify("Press SHIFT to open the menu.\nHold CTRL + L for 1.5s to eject.", 9.0f,
-                        Notification::Type::Info);
+    // The welcome toasts are queued from the tick thread on its first pass, not
+    // here: at this point the present hook has not drawn a frame yet and the
+    // font atlas the notifier measures text with may not exist.
+    AuraLB::mWelcomePending = true;
 
     console->info("Press END to eject dll.");
     mLastTick = NOW;
@@ -276,7 +276,6 @@ void AuraLB::shutdownThread()
     {
         if (firstCall)
         {
-            NotifyUtils::notify("AuraLB initialized!", 5.0f, Notification::Type::Info);
             firstCall = false;
 
             std::string latestHash;
@@ -301,6 +300,15 @@ void AuraLB::shutdownThread()
             {
                 __fastfail(1);
             }
+        }
+
+        // both toasts are queued from this thread once the game is drawing
+        if (mWelcomePending && ClientInstance::get() && ClientInstance::get()->getLocalPlayer())
+        {
+            mWelcomePending = false;
+            NotifyUtils::notify("AuraLB injected!", 6.0f, Notification::Type::Info);
+            NotifyUtils::notify("Press INSERT to open the menu.\nHold CTRL + L for 1.5s to eject.", 9.0f,
+                                Notification::Type::Info);
         }
 
         if (!isLpValid && ClientInstance::get()->getLocalPlayer())

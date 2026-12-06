@@ -654,7 +654,9 @@ namespace ClickGui
         ImFont* font = pickFont(false);
         ImFont* bold = pickFont(true);
         if (!bold) bold = font;
-        if (!font) return;
+        // no atlas yet (the first frames after injection): draw nothing rather
+        // than measuring text with a font that is still being loaded
+        if (!font || font->ContainerAtlas == nullptr) return;
 
         const ImVec2 screen = screenSize();
         const ImVec2 mouse = ImGui::GetIO().MousePos;

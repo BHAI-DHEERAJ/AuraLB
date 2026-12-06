@@ -7,12 +7,20 @@
 // doubt about whether the eject is going to happen.
 //
 
+#include <atomic>
+
 namespace EjectOverlay
 {
-    // Called every frame with the current hold state.
+    // Called from KeyHook (the window procedure thread). Updates the hold state
+    // with atomics only - the render thread must never touch the keyboard map,
+    // it is an unordered_map that the window procedure rehashes while the mouse
+    // and keyboard are used.
+    void onKey(int vk, bool down);
+
+    // Called every frame, draws the overlay and fires the eject.
     void onRender();
 
-    // True while the eject keys are held down (used to swallow CTRL+L).
+    // True while the eject keys are held down.
     bool isHolding();
 
     // Cancels the hold, called when the keys are released or on shutdown.
