@@ -112,16 +112,16 @@ namespace EjectOverlay
 
         // percentage in the middle of the ring
         const std::string percent = std::to_string(static_cast<int>(t * 100.f)) + "%";
-        const ImVec2 percentSize = Theme::textSize(bold, 13.f, percent);
-        Theme::text(dl, bold, 13.f, ImVec2(ringCenter.x - percentSize.x * 0.5f, ringCenter.y - 8.f),
+        const ImVec2 percentSize = Theme::textSize(bold, 14.f, percent);
+        Theme::text(dl, bold, 14.f, ImVec2(ringCenter.x - percentSize.x * 0.5f, ringCenter.y - 8.f),
                     Theme::alpha(Theme::ColText, appear), percent);
 
         // text block
         const float textX = card.x + 100.f;
-        Theme::text(dl, bold, 19.f, ImVec2(textX, card.y + 32.f), Theme::alpha(Theme::ColText, appear), "Ejecting");
-        Theme::text(dl, font, 12.f, ImVec2(textX, card.y + 58.f), Theme::alpha(Theme::ColTextDim, appear),
+        Theme::text(dl, bold, 21.f, ImVec2(textX, card.y + 32.f), Theme::alpha(Theme::ColText, appear), "Ejecting");
+        Theme::text(dl, font, 13.f, ImVec2(textX, card.y + 58.f), Theme::alpha(Theme::ColTextDim, appear),
                     "Keep CTRL + L held to unload");
-        Theme::text(dl, font, 11.f, ImVec2(textX, card.y + 78.f), Theme::alpha(Theme::ColTextFaint, appear),
+        Theme::text(dl, font, 12.f, ImVec2(textX, card.y + 78.f), Theme::alpha(Theme::ColTextFaint, appear),
                     "Release to cancel");
 
         // progress bar under the text

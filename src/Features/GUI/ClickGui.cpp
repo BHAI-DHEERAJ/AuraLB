@@ -62,12 +62,12 @@ namespace ClickGui
         std::map<std::string, float> gExpandAnim; // per module settings height
 
         // Horion's gui is compact: 12px rows, 1px padding, flat colours.
-        constexpr float kRowH = 16.f;
-        constexpr float kTabW = 92.f;
-        constexpr float kPad = 6.f;
-        constexpr float kTitleH = 20.f;
-        constexpr float kTextSize = 12.f;
-        constexpr float kSmallText = 11.f;
+        constexpr float kRowH = 20.f;
+        constexpr float kTabW = 112.f;
+        constexpr float kPad = 8.f;
+        constexpr float kTitleH = 28.f;
+        constexpr float kTextSize = 15.f;
+        constexpr float kSmallText = 13.f;
 
         // ------------------------------------------------------------ palette
         // Deliberately flat, like Horion: one dark background, slightly lighter
@@ -225,9 +225,9 @@ namespace ClickGui
             case SettingType::Bool:
             {
                 auto* b = reinterpret_cast<BoolSetting*>(setting);
-                const ImVec4 box(x + w - kRowH + 3.f, y + 3.f, x + w - 3.f, y + kRowH - 3.f);
+                const ImVec4 box(x + w - kRowH + 4.f, y + 3.f, x + w - 8.f, y + kRowH - 3.f);
                 if (hovered && ImGui::IsMouseClicked(0)) b->mValue = !b->mValue;
-                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 18.f, y + 2.f), hovered ? kText : kTextDim, setting->mName);
                 drawCheckbox(dl, box, b->mValue, hovered);
                 break;
             }
@@ -237,7 +237,7 @@ namespace ClickGui
                 const float range = n->mMax - n->mMin;
                 const float t = range <= 0.f ? 0.f : std::clamp((n->mValue - n->mMin) / range, 0.f, 1.f);
 
-                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 18.f, y + 2.f), hovered ? kText : kTextDim, setting->mName);
 
                 // value on the right, Horion prints it in brackets
                 char value[32];
@@ -246,9 +246,9 @@ namespace ClickGui
                 while (vs.size() > 2 && vs.back() == '0') vs.pop_back();
                 if (!vs.empty() && vs.back() == '.') vs.pop_back();
                 const ImVec2 vsize = Theme::textSize(font, kSmallText, vs);
-                Theme::text(dl, font, kSmallText, ImVec2(x + w - 6.f - vsize.x, y + 1.f), kTextFaint, vs);
+                Theme::text(dl, font, kSmallText, ImVec2(x + w - 8.f - vsize.x, y + 2.f), kTextFaint, vs);
 
-                const ImVec4 track(x + 14.f, y + kRowH - 5.f, x + w - 6.f, y + kRowH - 3.f);
+                const ImVec4 track(x + 18.f, y + kRowH - 6.f, x + w - 8.f, y + kRowH - 3.f);
                 dl->AddRectFilled(ImVec2(track.x, track.y), ImVec2(track.z, track.w), IM_COL32(40, 40, 40, 255), 1.f);
                 dl->AddRectFilled(ImVec2(track.x, track.y), ImVec2(track.x + (track.z - track.x) * t, track.w), kAccent, 1.f);
 
@@ -267,10 +267,10 @@ namespace ClickGui
                 const int idx = e->mValues.empty() ? -1 : std::clamp(e->mValue, 0, static_cast<int>(e->mValues.size()) - 1);
                 const std::string current = idx >= 0 ? e->mValues[idx] : "?";
 
-                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 18.f, y + 2.f), hovered ? kText : kTextDim, setting->mName);
                 const ImVec2 csize = Theme::textSize(font, kSmallText, current);
-                Theme::text(dl, font, kSmallText, ImVec2(x + w - 20.f - csize.x, y + 1.f), kTextFaint, current);
-                drawCross(dl, ImVec2(x + w - 9.f, y + kRowH * 0.5f), 3.6f, hovered ? kText : kTextDim,
+                Theme::text(dl, font, kSmallText, ImVec2(x + w - 26.f - csize.x, y + 2.f), kTextFaint, current);
+                drawCross(dl, ImVec2(x + w - 12.f, y + kRowH * 0.5f), 4.f, hovered ? kText : kTextDim,
                           !setting->enumExtended);
 
                 if (hovered && ImGui::IsMouseClicked(0)) setting->enumExtended = !setting->enumExtended;
@@ -285,7 +285,7 @@ namespace ClickGui
                         const bool oHover = mouseIn(opt);
                         if (sel || oHover)
                             dl->AddRectFilled(ImVec2(opt.x - 4.f, opt.y), ImVec2(opt.z, opt.w), oHover ? kRowHover : kRowOn, 0.f);
-                        Theme::text(dl, font, kSmallText, ImVec2(opt.x + 6.f, opt.y + 1.f), sel ? kAccent : (oHover ? kText : kTextFaint),
+                        Theme::text(dl, font, kSmallText, ImVec2(opt.x + 10.f, opt.y + 2.f), sel ? kAccent : (oHover ? kText : kTextFaint),
                                     e->mValues[i]);
                         if (oHover && ImGui::IsMouseClicked(0))
                         {
@@ -301,8 +301,8 @@ namespace ClickGui
             case SettingType::Color:
             {
                 auto* c = reinterpret_cast<ColorSetting*>(setting);
-                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
-                const ImVec4 sw(x + w - 26.f, y + 3.f, x + w - 6.f, y + kRowH - 3.f);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 18.f, y + 2.f), hovered ? kText : kTextDim, setting->mName);
+                const ImVec4 sw(x + w - 34.f, y + 3.f, x + w - 10.f, y + kRowH - 3.f);
                 dl->AddRectFilled(ImVec2(sw.x, sw.y), ImVec2(sw.z, sw.w),
                                   IM_COL32(static_cast<int>(c->mValue[0] * 255.f), static_cast<int>(c->mValue[1] * 255.f),
                                            static_cast<int>(c->mValue[2] * 255.f), static_cast<int>(c->mValue[3] * 255.f)));
@@ -312,7 +312,7 @@ namespace ClickGui
             case SettingType::String:
             {
                 auto* str = reinterpret_cast<StringSetting*>(setting);
-                Theme::text(dl, font, kSmallText, ImVec2(x + 14.f, y + 1.f), hovered ? kText : kTextDim, setting->mName);
+                Theme::text(dl, font, kSmallText, ImVec2(x + 18.f, y + 2.f), hovered ? kText : kTextDim, setting->mName);
 
                 const ImVec4 field(x + 14.f, y + 2.f, x + w - 6.f, y + kRowH - 2.f);
                 const bool editing = gEditingSetting == setting && gEditingText;
@@ -362,19 +362,19 @@ namespace ClickGui
             if (on)
                 dl->AddRectFilled(ImVec2(row.x, row.y), ImVec2(row.x + 2.f, row.w), kAccent);
 
-            Theme::text(dl, font, kTextSize, ImVec2(row.x + 8.f, row.y + 1.5f), on ? kText : kTextDim, mod->mName);
+            Theme::text(dl, font, kTextSize, ImVec2(row.x + 10.f, row.y + 2.f), on ? kText : kTextDim, mod->mName);
 
             // keybind hint on the right, dim, like Horion's "[key]" column
             if (gSettings.mShowBinds && mod->mKey != 0)
             {
                 const std::string bind = "[" + keyName(mod->mKey) + "]";
                 const ImVec2 size = Theme::textSize(font, kSmallText, bind);
-                Theme::text(dl, font, kSmallText, ImVec2(row.z - size.x - 6.f, row.y + 2.f), kTextFaint, bind);
+                Theme::text(dl, font, kSmallText, ImVec2(row.z - size.x - 22.f, row.y + 3.f), kTextFaint, bind);
             }
 
             // the plus / minus toggle for the settings, Horion puts it far right
-            const ImVec2 cross(row.z - 10.f, row.y + kRowH * 0.5f);
-            drawCross(dl, cross, 4.f, hovered ? kText : kTextDim, !mod->showSettings);
+            const ImVec2 cross(row.z - 11.f, row.y + kRowH * 0.5f);
+            drawCross(dl, cross, 4.5f, hovered ? kText : kTextDim, !mod->showSettings);
 
             // tooltip at the bottom of the screen, like Horion
             if (hovered && gSettings.mTooltips && !mod->mDescription.empty())
@@ -418,12 +418,12 @@ namespace ClickGui
 
             // brand mark at the top, same place Horion puts its logo
             dl->AddRectFilled(ImVec2(strip.x, strip.y), ImVec2(strip.x + 3.f, strip.y + kTitleH), kAccent);
-            Theme::text(dl, bold, 13.f, ImVec2(strip.x + 10.f, strip.y + 3.f), kText, "AuraLB");
+            Theme::text(dl, bold, 16.f, ImVec2(strip.x + 11.f, strip.y + 4.f), kText, "AuraLB");
 
-            float y = strip.y + kTitleH + 4.f;
+            float y = strip.y + kTitleH + 6.f;
             for (int i = 0; i < static_cast<int>(ModuleCategoryNames.size()); ++i)
             {
-                const ImVec4 item(strip.x, y, strip.z, y + kRowH + 4.f);
+                const ImVec4 item(strip.x, y, strip.z, y + kRowH + 5.f);
                 const bool hovered = mouseIn(item) && !gDragging;
                 if (i == gCategory)
                     dl->AddRectFilled(ImVec2(item.x, item.y), ImVec2(item.z, item.w), kRowOn);
@@ -432,7 +432,7 @@ namespace ClickGui
 
                 if (i == gCategory) dl->AddRectFilled(ImVec2(item.x, item.y), ImVec2(item.x + 2.f, item.w), kAccent);
 
-                Theme::text(dl, i == gCategory ? bold : font, kTextSize, ImVec2(item.x + 12.f, item.y + 2.f),
+                Theme::text(dl, i == gCategory ? bold : font, kTextSize, ImVec2(item.x + 13.f, item.y + 2.5f),
                             i == gCategory ? kText : (hovered ? kTextDim : kTextFaint), ModuleCategoryNames[i]);
 
                 if (hovered && ImGui::IsMouseClicked(0))
@@ -441,13 +441,13 @@ namespace ClickGui
                     gEditingText = false;
                     gEditingSetting = nullptr;
                 }
-                y += kRowH + 4.f;
+                y += kRowH + 5.f;
             }
 
             // footer: version and the key that closes the menu
-            const float fy = strip.w - 30.f;
+            const float fy = strip.w - 36.f;
             Theme::text(dl, font, kSmallText, ImVec2(strip.x + 10.f, fy), kTextFaint, std::string("v") + AURALB_VERSION);
-            Theme::text(dl, font, kSmallText, ImVec2(strip.x + 10.f, fy + 13.f), kTextFaint,
+            Theme::text(dl, font, kSmallText, ImVec2(strip.x + 11.f, fy + 15.f), kTextFaint,
                         keyName(gSettings.mKey) + " to close");
         }
 
@@ -466,10 +466,10 @@ namespace ClickGui
             const std::string name = valid ? mm->getModules()[gBindingModule]->mName : "module";
             const std::string current = valid ? keyName(mm->getModules()[gBindingModule]->mKey) : "none";
 
-            Theme::text(dl, bold, 14.f, ImVec2(popup.x + 14.f, popup.y + 12.f), kText, "Bind " + name);
-            Theme::text(dl, font, kSmallText, ImVec2(popup.x + 14.f, popup.y + 34.f), kTextDim,
+            Theme::text(dl, bold, 16.f, ImVec2(popup.x + 16.f, popup.y + 12.f), kText, "Bind " + name);
+            Theme::text(dl, font, kSmallText, ImVec2(popup.x + 16.f, popup.y + 36.f), kTextDim,
                         "Press a key. ESC or DEL clears it.");
-            Theme::text(dl, font, kSmallText, ImVec2(popup.x + 14.f, popup.y + 52.f), kTextFaint, "now: " + current);
+            Theme::text(dl, font, kSmallText, ImVec2(popup.x + 16.f, popup.y + 56.f), kTextFaint, "now: " + current);
             dl->AddRectFilled(ImVec2(popup.x + 14.f, popup.w - 8.f), ImVec2(popup.x + 74.f, popup.w - 6.f), kAccent);
         }
     } // namespace
@@ -628,15 +628,15 @@ namespace ClickGui
             if (a < 0.02f) continue;
 
             const std::string label = mod->mName;
-            const ImVec2 size = Theme::textSize(font, 12.f, label);
+            const ImVec2 size = Theme::textSize(font, 13.f, label);
             const float w = size.x + 16.f;
             const float slide = 10.f * (1.f - a);
-            const ImVec4 r(screen.x - w - 4.f + slide, y, screen.x - 4.f + slide, y + 15.f);
+            const ImVec4 r(screen.x - w - 4.f + slide, y, screen.x - 4.f + slide, y + 17.f);
 
             dl->AddRectFilled(ImVec2(r.x, r.y), ImVec2(r.z, r.w), Theme::alpha(kTabStrip, 0.85f * a), 0.f);
             dl->AddRectFilled(ImVec2(r.z - 2.f, r.y), ImVec2(r.z, r.w), Theme::alpha(kAccent, a), 0.f);
-            Theme::text(dl, font, 12.f, ImVec2(r.x + 6.f, r.y + 1.f), Theme::alpha(kText, a), label);
-            y += 16.f * a;
+            Theme::text(dl, font, 13.f, ImVec2(r.x + 7.f, r.y + 2.f), Theme::alpha(kText, a), label);
+            y += 18.f * a;
         }
     }
 
@@ -690,10 +690,10 @@ namespace ClickGui
         for (const auto& m : modules)
         {
             if (!m) continue;
-            const float w = Theme::textSize(font, kTextSize, m->mName).x + 60.f;
+            const float w = Theme::textSize(font, kTextSize, m->mName).x + 76.f;
             contentW = std::max(contentW, w);
         }
-        float winW = kTabW + contentW * gSettings.mScale;
+        float winW = kTabW + contentW;
         float winH = kTitleH + 12.f;
         for (const auto& m : modules)
         {

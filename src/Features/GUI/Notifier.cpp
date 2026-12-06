@@ -28,9 +28,9 @@ namespace Notifier
         // walks the list, so every access goes through this lock.
         std::mutex gMutex;
         constexpr size_t kMaxToasts = 6;
-        constexpr float kWidth = 268.f;
-        constexpr float kPadX = 12.f;
-        constexpr float kPadY = 10.f;
+        constexpr float kWidth = 300.f;
+        constexpr float kPadX = 14.f;
+        constexpr float kPadY = 11.f;
         constexpr float kGap = 8.f;
 
         ImU32 accentFor(Notification::Type type)
@@ -173,8 +173,8 @@ namespace Notifier
                 continue;
             }
 
-            const auto lines = wrap(font, 12.f, toast.mText, kWidth - kPadX * 2.f - 12.f);
-            const float lineHeight = 15.f;
+            const auto lines = wrap(font, 13.f, toast.mText, kWidth - kPadX * 2.f - 12.f);
+            const float lineHeight = 17.f;
             const float height = kPadY * 2.f + lineHeight * static_cast<float>(lines.size());
 
             // slides in from the right while fading
@@ -195,7 +195,7 @@ namespace Notifier
             float textY = box.y + kPadY - 1.f;
             for (const auto& line : lines)
             {
-                Theme::text(dl, font, 12.f, ImVec2(box.x + kPadX, textY), Theme::alpha(Theme::ColText, life), line);
+                Theme::text(dl, font, 13.f, ImVec2(box.x + kPadX, textY), Theme::alpha(Theme::ColText, life), line);
                 textY += lineHeight;
             }
 
