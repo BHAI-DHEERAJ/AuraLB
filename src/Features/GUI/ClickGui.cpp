@@ -42,6 +42,9 @@ namespace ClickGui
 {
     Settings gSettings{};
 
+    // The Horion style (defined further down): one floating panel per category.
+    void renderHorion(float anim);
+
     namespace
     {
         // ------------------------------------------------------------- state
@@ -737,9 +740,6 @@ namespace ClickGui
 
         renderHorion(Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim)));
     }
-
-    // The Horion style, defined below: one floating panel per category.
-    void renderHorion(float anim);
 
     // ----------------------------------------------------------------- render
     void renderArrayList()
