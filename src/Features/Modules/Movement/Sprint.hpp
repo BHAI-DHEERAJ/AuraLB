@@ -9,7 +9,7 @@ class Sprint : public ModuleBase<Sprint>
 public:
     BoolSetting mOnlyMoving = BoolSetting("Only Moving", "Only sprint while move keys are held", true);
 
-    Sprint() : ModuleBase<Sprint>("Sprint", "Always sprint", ModuleCategory::Movement, 0, false)
+    Sprint() : ModuleBase<Sprint>("Sprint", "Automatically sprints", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mOnlyMoving);
         mNames = {{Lowercase, "sprint"}, {LowercaseSpaced, "sprint"}, {Normal, "Sprint"}, {NormalSpaced, "Sprint"}};

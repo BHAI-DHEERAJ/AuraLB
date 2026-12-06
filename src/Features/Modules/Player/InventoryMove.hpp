@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Speed multiplier while a screen is open", 1.f, 0.2f, 2.f, 0.05f);
     BoolSetting mOnlyInventory = BoolSetting("Only Inventory", "Only apply inside the inventory, not chat", true);
 
-    InventoryMove() : ModuleBase<InventoryMove>("InventoryMove", "Move while a container is open", ModuleCategory::Player, 0, false)
+    InventoryMove() : ModuleBase<InventoryMove>("InventoryMove", "Move even though you have your inventory open", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mOnlyInventory);
         mNames = {{Lowercase, "inventorymove"},

@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Horizontal speed applied inside a web", 0.3f, 0.05f, 1.f, 0.01f);
     BoolSetting mLegit = BoolSetting("Legit", "Only remove the slowdown instead of adding speed", true);
 
-    NoWeb() : ModuleBase<NoWeb>("NoWeb", "Walk through cobwebs at normal speed", ModuleCategory::Movement, 0, false)
+    NoWeb() : ModuleBase<NoWeb>("NoWeb", "Ignore cobwebs slowdown", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mLegit);
         mNames = {{Lowercase, "noweb"},

@@ -10,7 +10,7 @@ public:
     BoolSetting mFood = BoolSetting("While Eating", "Keep walking while eating", true);
     BoolSetting mItems = BoolSetting("While Using Items", "Keep walking while using any item", true);
 
-    NoSlow() : ModuleBase<NoSlow>("NoSlow", "No slowdown while eating or using items", ModuleCategory::Player, 0, false)
+    NoSlow() : ModuleBase<NoSlow>("NoSlow", "Don't get slowed down while eating or using items", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mFood, &mItems);
         mNames = {{Lowercase, "noslow"},

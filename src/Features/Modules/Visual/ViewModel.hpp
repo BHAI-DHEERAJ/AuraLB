@@ -12,7 +12,7 @@ public:
     NumberSetting mOffsetY = NumberSetting("Y", "Vertical offset", 0.f, -1.f, 1.f, 0.05f);
     NumberSetting mOffsetZ = NumberSetting("Z", "Depth offset", 0.f, -1.f, 1.f, 0.05f);
 
-    ViewModel() : ModuleBase<ViewModel>("ViewModel", "Changes the position and size of your hand", ModuleCategory::Visual, 0, false)
+    ViewModel() : ModuleBase<ViewModel>("ViewModel", "Custom item view model", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mScale, &mOffsetX, &mOffsetY, &mOffsetZ);
         mNames = {{Lowercase, "viewmodel"},

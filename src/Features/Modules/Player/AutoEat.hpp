@@ -10,7 +10,7 @@ public:
     NumberSetting mHunger = NumberSetting("Hunger", "Eat below this hunger value", 16.f, 1.f, 19.f, 1.f);
     BoolSetting mOffhand = BoolSetting("Offhand", "Also eat food for the offhand slot", false);
 
-    AutoEat() : ModuleBase<AutoEat>("AutoEat", "Eats food when you are hungry", ModuleCategory::Player, 0, false)
+    AutoEat() : ModuleBase<AutoEat>("AutoEat", "Eats food automatically", ModuleCategory::Player, 0, false)
     {
         addSettings(&mHunger, &mOffhand);
         mNames = {{Lowercase, "autoeat"},

@@ -14,7 +14,7 @@ public:
     BoolSetting mMobs = BoolSetting("Mobs", "Also show mobs", false);
     BoolSetting mPlayers = BoolSetting("Players", "Show players", true);
 
-    Radar() : ModuleBase<Radar>("Radar", "Shows nearby actors on a circular radar", ModuleCategory::Visual, 0, false)
+    Radar() : ModuleBase<Radar>("Radar", "Radar", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mRange, &mSize, &mPosX, &mPosY, &mMobs, &mPlayers);
         mNames = {{Lowercase, "radar"}, {LowercaseSpaced, "radar"}, {Normal, "Radar"}, {NormalSpaced, "Radar"}};

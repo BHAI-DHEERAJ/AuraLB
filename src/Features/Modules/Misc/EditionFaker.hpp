@@ -20,7 +20,7 @@ public:
         EnumSettingT<Edition>("Edition", "Device edition sent to the server", Edition::Android, "Android", "iOS", "macOS",
                               "Windows", "Unknown");
 
-    EditionFaker() : ModuleBase<EditionFaker>("EditionFaker", "Fakes your device edition", ModuleCategory::Misc, 0,
+    EditionFaker() : ModuleBase<EditionFaker>("EditionFaker", "Fakes your device to android", ModuleCategory::Misc, 0,
                                              false)
     {
         addSettings(&mEdition);

@@ -18,7 +18,7 @@ public:
     BoolSetting mContainers = BoolSetting("Containers", "Highlight chests and barrels", false);
     BoolSetting mTracers = BoolSetting("Tracers", "Draw a line to every highlighted block", false);
 
-    Xray() : ModuleBase<Xray>("Xray", "Highlights ores through the world", ModuleCategory::Visual, 0, false)
+    Xray() : ModuleBase<Xray>("Xray", "Allows you to see certain blocks easier", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mRange, &mBoxes, &mFullBright, &mOres, &mDebris, &mContainers, &mTracers);
         mNames = {{Lowercase, "xray"}, {LowercaseSpaced, "x ray"}, {Normal, "Xray"}, {NormalSpaced, "X Ray"}};

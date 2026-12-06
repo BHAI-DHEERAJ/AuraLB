@@ -38,7 +38,7 @@ public:
 
     BoolSetting mDistanceFade = BoolSetting("Distance Fade", "Fade the box out with distance", true);
 
-    StorageESP() : ModuleBase<StorageESP>("StorageESP", "Highlights containers", ModuleCategory::Visual, 0, false)
+    StorageESP() : ModuleBase<StorageESP>("StorageESP", "ESP for storage blocks", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mRadius, &mFill, &mTracers, &mShowEmpty, &mChests, &mEnderChests, &mShulkers, &mFurnaces,
                     &mSpawners, &mDistanceFade);

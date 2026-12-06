@@ -11,7 +11,7 @@ public:
     BoolSetting mOutgoing = BoolSetting("Outgoing", "Log packets you send", true);
     NumberSetting mEvery = NumberSetting("Every", "Log every Nth packet", 50.f, 1.f, 500.f, 1.f);
 
-    PacketLogger() : ModuleBase<PacketLogger>("PacketLogger", "Logs packets to the console", ModuleCategory::Misc, 0, false)
+    PacketLogger() : ModuleBase<PacketLogger>("PacketLogger", "Logging Packets!", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mIncoming, &mOutgoing, &mEvery);
         mNames = {{Lowercase, "packetlogger"},

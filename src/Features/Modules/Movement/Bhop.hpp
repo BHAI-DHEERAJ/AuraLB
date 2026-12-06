@@ -12,7 +12,7 @@ public:
     BoolSetting mOnlyMoving = BoolSetting("Only While Moving", "Only hop while a movement key is held", true);
     BoolSetting mAutoJump = BoolSetting("Auto Jump", "Jump even when space is not held", true);
 
-    Bhop() : ModuleBase<Bhop>("Bhop", "Automatically bunny hops for you", ModuleCategory::Movement, 0, false)
+    Bhop() : ModuleBase<Bhop>("Bhop", "Hop around like a bunny!", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mJumpDelay, &mOnlyMoving, &mAutoJump);
         mNames = {{Lowercase, "bhop"}, {LowercaseSpaced, "bunny hop"}, {Normal, "Bhop"}, {NormalSpaced, "Bunny Hop"}};

@@ -8,20 +8,24 @@
 #include <vector>
 #include <unordered_map>
 
+//
+// The order and the names are Horion's own: its click gui lays the categories out
+// left to right in this sequence, and the tab labels are spelled the same way.
+//
 enum class ModuleCategory {
     Combat,
+    Visual,
     Movement,
     Player,
-    Visual,
     World,
     Misc
 };
 
 static std::vector<std::string> ModuleCategoryNames = {
     "Combat",
+    "Visual",
     "Movement",
     "Player",
-    "Visual",
     "World",
     "Misc"
 };

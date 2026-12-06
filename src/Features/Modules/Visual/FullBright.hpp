@@ -9,7 +9,7 @@ class FullBright : public ModuleBase<FullBright>
 public:
     NumberSetting mGamma = NumberSetting("Gamma", "Gamma value applied to the game options", 10.f, 1.f, 20.f, 0.5f);
 
-    FullBright() : ModuleBase<FullBright>("FullBright", "See in the dark", ModuleCategory::Visual, 0, false)
+    FullBright() : ModuleBase<FullBright>("FullBright", "Puts your gamma to max", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mGamma);
         mNames = {{Lowercase, "fullbright"},

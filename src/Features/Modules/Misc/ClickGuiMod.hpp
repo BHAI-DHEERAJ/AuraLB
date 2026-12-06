@@ -9,7 +9,7 @@ class ClickGuiMod : public ModuleBase<ClickGuiMod>
 public:
     BoolSetting mDarken = BoolSetting("Darken", "Dim the game behind the menu", true);
 
-    ClickGuiMod() : ModuleBase<ClickGuiMod>("ClickGui", "Opens the click gui, Shift does the same", ModuleCategory::Misc, 0, false)
+    ClickGuiMod() : ModuleBase<ClickGuiMod>("ClickGui", "Opens the click gui, Shift does the same", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mDarken);
         mNames = {{Lowercase, "clickgui"},

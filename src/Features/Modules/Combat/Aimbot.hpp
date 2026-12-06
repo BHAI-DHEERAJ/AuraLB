@@ -15,7 +15,7 @@ public:
     BoolSetting mPlayersOnly = BoolSetting("Players Only", "Only aim at players", true);
     BoolSetting mHoldAttack = BoolSetting("Only While Attacking", "Only aim while the attack button is held", true);
 
-    Aimbot() : ModuleBase<Aimbot>("Aimbot", "Rotates your view towards the closest target", ModuleCategory::Combat, 0, false)
+    Aimbot() : ModuleBase<Aimbot>("Aimbot", "Automatically aims at the nearest entity", ModuleCategory::Combat, 0, false)
     {
         addSettings(&mRange, &mSpeed, &mFov, &mPlayersOnly, &mHoldAttack);
         mNames = {{Lowercase, "aimbot"},

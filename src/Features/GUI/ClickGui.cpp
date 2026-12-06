@@ -26,6 +26,7 @@
 #include <build_info.h>
 
 #include <Features/FeatureManager.hpp>
+#include <Features/GUI/HorionGui.hpp>
 #include <Features/GUI/ModernDropdown.hpp>
 #include <Utils/CrashGuard.hpp>
 #include <Features/GUI/Theme.hpp>
@@ -675,11 +676,19 @@ namespace ClickGui
             return;
         }
 
-        // tab switching with the number row, Horion does the same
+        // number row: Horion jumps to that category's panel, the dropdown style
+        // switches its tab
         if (vk >= '1' && vk <= '9')
         {
-            const int idx = vk - '1';
-            if (idx < static_cast<int>(ModuleCategoryNames.size())) gCategory = idx;
+            if (gSettings.mStyle == Style::Horion)
+            {
+                HorionGui::onKey(vk);
+            }
+            else
+            {
+                const int idx = vk - '1';
+                if (idx < static_cast<int>(ModuleCategoryNames.size())) gCategory = idx;
+            }
         }
     }
 
@@ -716,212 +725,13 @@ namespace ClickGui
         }
     }
 
-    // The Horion style: one window, category strip on the left.
-    void renderHorion(float anim);
-
-    void onRender()
-    {
-        if (!ImGui::GetCurrentContext()) return;
-
-        // While the menu is open the game must stay in "mouse released" mode.
-        // Opening a chat or a pause overlay re-grabs it, which makes the camera
-        // jump around while the menu is up, so the state is re-applied here.
-        if (gOpenSelfPending)
-        {
-            gOpenSelfPending = false;
-            setOpen(true);
-        }
-
-        if (gOpen)
-        {
-            safe("released mouse", []() {
-                if (ClientInstance* ci = game())
-                    if (ci->getMouseGrabbed()) ci->releaseMouse();
-            });
-            ImGui::GetIO().MouseDrawCursor = true;
-        }
-
-        renderArrayList();
-
-        gAnim = Theme::approach(gAnim, gOpen ? 1.f : 0.f, gOpen ? 21.f : 26.f, frameTime());
-        if (gAnim < 0.005f)
-        {
-            gScroll = 0;
-            return;
-        }
-
-        // the wheel is read once per frame and handed to whichever style is up
-        const float wheel = ImGui::GetIO().MouseWheel;
-        gScroll = wheel > 0.f ? -1 : (wheel < 0.f ? 1 : 0);
-
-        if (gSettings.mStyle == Style::Dropdown)
-        {
-            const float anim = Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim));
-            ModernGui::onRender(anim, 0.94f + 0.06f * anim, gScroll, gSettings.mBlur, 1.f);
-            gScroll = 0;
-            return;
-        }
-
-        renderHorion(Theme::clamp01(1.f - (1.f - gAnim) * (1.f - gAnim) * (1.f - gAnim)));
-    }
-
+    // The Horion style: one floating panel per category, Horion's own layout.
     void renderHorion(float anim)
     {
-        auto* mm = moduleManager();
-        if (!mm) return;
-
-        ImDrawList* dl = ImGui::GetBackgroundDrawList();
-        ImFont* font = pickFont(false);
-        ImFont* bold = pickFont(true);
-        if (!bold) bold = font;
-        // No usable atlas (the first frames after injection): draw nothing and
-        // open the menu on the next frame instead, rather than measuring text
-        // with a font that is still being loaded.
-        if (!font || font->ContainerAtlas == nullptr)
-        {
-            gOpenSelfPending = false;
-            return;
-        }
-
-        const ImVec2 screen = screenSize();
-        const ImVec2 mouse = ImGui::GetIO().MousePos;
-
-        // no blur by default: Horion's gui is flat and the blur costs frames
-        if (gSettings.mBlur > 0.01f)
-        {
-            dl->AddRectFilled(ImVec2(0, 0), screen, Theme::alpha(IM_COL32(0, 0, 0, 255), 0.25f * anim));
-        }
-
-        // ------------------------------------------------------- window size
-        const auto modules = categoryModules();
-
-        // the width follows the longest module name, like Horion's layout
-        float contentW = 200.f;
-        for (const auto& m : modules)
-        {
-            if (!m) continue;
-            const float w = Theme::textSize(font, kTextSize, m->mName).x + 76.f;
-            contentW = std::max(contentW, w);
-        }
-        float winW = kTabW + contentW;
-        float winH = kTitleH + 12.f;
-        for (const auto& m : modules)
-        {
-            if (!m) continue;
-            winH += kRowH + settingsHeight(m.get());
-        }
-        winH = std::max(winH + kPad, 160.f);
-
-        // fit the window into the screen, never let it hang off an edge
-        const float fit = std::min({1.f, (screen.x - 8.f) / winW, (screen.y - 8.f) / winH});
-        winW *= fit;
-        winH *= fit;
-
-        if (!gHasPosition)
-        {
-            gWindowPos = ImVec2((screen.x - winW) * 0.5f, (screen.y - winH) * 0.5f);
-            gHasPosition = true;
-        }
-        gWindowPos.x = MathUtils::clamp(gWindowPos.x, 4.f, std::max(4.f, screen.x - winW - 4.f));
-        gWindowPos.y = MathUtils::clamp(gWindowPos.y, 4.f, std::max(4.f, screen.y - winH - 4.f));
-
-        // the whole window scales around its own centre while it opens
-        const float scale = 0.97f + 0.03f * anim;
-        const ImVec2 center(gWindowPos.x + winW * 0.5f, gWindowPos.y + winH * 0.5f);
-        auto scaled = [&](const ImVec4& r) {
-            return ImVec4(center.x + (r.x - center.x) * scale, center.y + (r.y - center.y) * scale,
-                          center.x + (r.z - center.x) * scale, center.y + (r.w - center.y) * scale);
-        };
-
-        const ImVec4 window = scaled(ImVec4(gWindowPos.x, gWindowPos.y, gWindowPos.x + winW, gWindowPos.y + winH));
-        const ImVec4 strip = scaled(ImVec4(gWindowPos.x, gWindowPos.y, gWindowPos.x + kTabW, gWindowPos.y + winH));
-        const ImVec4 content = scaled(ImVec4(gWindowPos.x + kTabW, gWindowPos.y, gWindowPos.x + winW, gWindowPos.y + winH));
-
-        // ---------------------------------------------------------- background
-        dl->AddRectFilled(ImVec2(window.x, window.y), ImVec2(window.z, window.w), Theme::alpha(kBackground, anim));
-        dl->AddRectFilled(ImVec2(strip.x, strip.y), ImVec2(strip.z, strip.w), Theme::alpha(kTabStrip, anim));
-        dl->AddRect(ImVec2(window.x, window.y), ImVec2(window.z, window.w), Theme::alpha(kBorder, anim), 0.f, 0, 1.f);
-        dl->AddLine(ImVec2(strip.z, strip.y), ImVec2(strip.z, strip.w), Theme::alpha(kBorder, anim), 1.f);
-
-        // drag handle: the tab strip at the top, plus the header line of content
-        const ImVec4 handle(window.x, window.y, window.z, window.y + kTitleH);
-        if (mouseIn(handle) && ImGui::IsMouseClicked(0) && !gDragging)
-        {
-            gDragging = true;
-            gDragStart = mouse;
-            gWindowStart = gWindowPos;
-        }
-
-        // ------------------------------------------------------------- content
-        dl->PushClipRect(ImVec2(content.x, content.y), ImVec2(content.z, content.w), true);
-        {
-            float y = content.y + 4.f;
-            int drawn = 0;
-            for (const auto& mod : modules)
-            {
-                if (!mod) continue;
-                const bool last = ++drawn == static_cast<int>(modules.size());
-                y += drawModule(dl, font, bold, mod.get(), content.x, y, content.z - content.x, last);
-            }
-
-            if (modules.empty())
-                Theme::text(dl, font, kSmallText, ImVec2(content.x + 10.f, content.y + 10.f), kTextFaint,
-                            "no modules in this category");
-        }
-        dl->PopClipRect();
-
-        // the tab strip draws its own hit testing
-        dl->PushClipRect(ImVec2(strip.x, strip.y), ImVec2(strip.z, strip.w), true);
-        drawTabs(dl, font, bold, strip);
-        dl->PopClipRect();
-
-        // -------------------------------------------------------------- clicks
-        if (!gDragging)
-        {
-            // left click: toggle the module, or open/close its settings with the cross
-            float y = content.y + 4.f;
-            for (const auto& mod : modules)
-            {
-                if (!mod) continue;
-                const ImVec4 row(content.x, y, content.z, y + kRowH);
-                const ImVec4 cross(content.z - 20.f, row.y, content.z - 2.f, row.w);
-                const bool hovered = mouseIn(row);
-
-                if (ImGui::IsMouseClicked(0))
-                {
-                    if (mouseIn(cross))
-                    {
-                        mod->showSettings = !mod->showSettings;
-                    }
-                    else if (hovered)
-                    {
-                        mod->toggle();
-                        if (ClientInstance* ci = game())
-                            safe("click sound", [ci, mod]() { ci->playUi("random.click", 0.6f, mod->mWantedState ? 1.6f : 1.1f); });
-                    }
-                }
-                if (hovered && ImGui::IsMouseClicked(1)) gBindingModule = moduleIndex(mod.get());
-
-                y += kRowH + settingsHeight(mod.get());
-            }
-        }
-
-        // dragging the window around
-        if (gDragging)
-        {
-            if (!ImGui::IsMouseDown(0))
-            {
-                gDragging = false;
-            }
-            else
-            {
-                ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
-                gWindowPos = ImVec2(gWindowStart.x + (mouse.x - gDragStart.x), gWindowStart.y + (mouse.y - gDragStart.y));
-                // the clamp next frame pulls the window back inside the screen
-            }
-        }
-
-        if (gBindingModule >= 0) drawBindPopup(dl, font, bold);
+        // The real thing: HorionGui draws one floating panel per category, in
+        // Horion's own layout, with Horion's widgets. Link to this function is
+        // kept so the render path stays the same for both styles.
+        HorionGui::onRender(anim, gSettings.mScale);
     }
 
     // ------------------------------------------------------------ preferences

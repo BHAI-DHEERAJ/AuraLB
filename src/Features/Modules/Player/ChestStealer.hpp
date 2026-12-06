@@ -11,7 +11,7 @@ public:
     NumberSetting mSlots = NumberSetting("Slots", "How many container slots are checked", 27.f, 9.f, 54.f, 1.f);
     BoolSetting mCloseWhenDone = BoolSetting("Close When Done", "Close the container once it is empty", false);
 
-    ChestStealer() : ModuleBase<ChestStealer>("ChestStealer", "Takes everything out of opened containers", ModuleCategory::Player, 0, false)
+    ChestStealer() : ModuleBase<ChestStealer>("ChestStealer", "Automatically takes all items out of a chest", ModuleCategory::Player, 0, false)
     {
         addSettings(&mDelay, &mSlots, &mCloseWhenDone);
         mNames = {{Lowercase, "cheststealer"},

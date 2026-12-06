@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Glide speed", 1.f, 0.5f, 3.f, 0.1f);
     BoolSetting mGlide = BoolSetting("Glide", "Slow the fall while moving", true);
 
-    CubeGlide() : ModuleBase<CubeGlide>("CubeGlide", "Glide on CubeCraft", ModuleCategory::Movement, 0, false)
+    CubeGlide() : ModuleBase<CubeGlide>("CubeGlide", "Glide on Cubecraft", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mGlide);
         mNames = {{Lowercase, "cubeglide"},

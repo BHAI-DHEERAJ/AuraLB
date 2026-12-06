@@ -10,7 +10,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two places", 35.f, 0.f, 400.f, 5.f);
     BoolSetting mOnlyRightClick = BoolSetting("Only Right Click", "Only place while the use button is held", true);
 
-    FastPlace() : ModuleBase<FastPlace>("FastPlace", "Places blocks without the vanilla delay", ModuleCategory::World, 0, false)
+    FastPlace() : ModuleBase<FastPlace>("FastPlace", "Place blocks faster", ModuleCategory::World, 0, false)
     {
         addSettings(&mDelay, &mOnlyRightClick);
         mNames = {{Lowercase, "fastplace"},

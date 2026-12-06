@@ -21,7 +21,7 @@ public:
     BoolSetting mPing = BoolSetting("Ping", "Show the ping", false);
     BoolSetting mArraylist = BoolSetting("ArrayList", "Show the enabled module list", true);
 
-    Watermark() : ModuleBase<Watermark>("Watermark", "Client info overlay", ModuleCategory::Visual, 0, false)
+    Watermark() : ModuleBase<Watermark>("Watermark", "Draws the client name on screen", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mCorner, &mFps, &mPing, &mArraylist);
         mNames = {{Lowercase, "watermark"},

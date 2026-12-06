@@ -10,7 +10,7 @@ public:
     NumberSetting mTime = NumberSetting("Time", "Client side time, 0 is noon, 6 is midnight", 0.f, 0.f, 24.f, 0.5f);
     BoolSetting mFreeze = BoolSetting("Freeze", "Keep the time frozen", true);
 
-    TimeChanger() : ModuleBase<TimeChanger>("TimeChanger", "Sets the time of day", ModuleCategory::Visual, 0, false)
+    TimeChanger() : ModuleBase<TimeChanger>("TimeChanger", "Changes the client-sided time", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mTime, &mFreeze);
         mNames = {{Lowercase, "timechanger"},

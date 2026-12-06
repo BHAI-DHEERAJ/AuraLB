@@ -13,7 +13,7 @@ public:
     BoolSetting mOnlyCombat = BoolSetting("Only Combat", "Only modify knockback from hits", true);
     BoolSetting mNotify = BoolSetting("Debug", "Log every knockback that was modified", false);
 
-    Velocity() : ModuleBase<Velocity>("Velocity", "Reduces knockback", ModuleCategory::Movement, 0, false)
+    Velocity() : ModuleBase<Velocity>("Velocity", "Don't ever take knockback again", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mHorizontal, &mVertical, &mOnlyCombat, &mNotify);
         mNames = {{Lowercase, "velocity"},

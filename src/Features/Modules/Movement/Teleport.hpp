@@ -10,7 +10,7 @@ public:
     NumberSetting mDistance = NumberSetting("Distance", "How far to teleport", 8.f, 1.f, 64.f, 1.f);
     NumberSetting mCooldown = NumberSetting("Cooldown", "Milliseconds between two teleports", 500.f, 0.f, 5000.f, 50.f);
 
-    Teleport() : ModuleBase<Teleport>("Teleport", "Teleports you forward", ModuleCategory::Movement, 0, false)
+    Teleport() : ModuleBase<Teleport>("Teleport", "Click a block to teleport to it", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mDistance, &mCooldown);
         mNames = {{Lowercase, "teleport"},

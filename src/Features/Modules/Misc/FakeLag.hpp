@@ -16,7 +16,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "How long each burst lasts (ms)", 250.f, 50.f, 2000.f, 10.f);
     BoolSetting mShowTimer = BoolSetting("Show Timer", "Draw the current burst", true);
 
-    FakeLag() : ModuleBase<FakeLag>("FakeLag", "Lags your movement in bursts", ModuleCategory::Misc, 0, false)
+    FakeLag() : ModuleBase<FakeLag>("FakeLag", "Delays your packets to fake lag", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mDelay, &mShowTimer);
         mNames = {{Lowercase, "fakelag"},

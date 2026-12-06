@@ -15,7 +15,7 @@ public:
     NumberSetting mRange = NumberSetting("Range", "Maximum distance to draw", 64.f, 8.f, 9999.f, 4.f);
     BoolSetting mDebug = BoolSetting("Debug", "Print the camera state to the console once a second", false);
 
-    ESP() : ModuleBase<ESP>("ESP", "Highlights actors through walls", ModuleCategory::Visual, 0, false)
+    ESP() : ModuleBase<ESP>("ESP", "Makes it easier to find entities around you", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mBox, &mHealth, &mNametags, &mDistance, &mMobs, &mRange);
         mNames = {{Lowercase, "esp"}, {LowercaseSpaced, "esp"}, {Normal, "ESP"}, {NormalSpaced, "ESP"}};

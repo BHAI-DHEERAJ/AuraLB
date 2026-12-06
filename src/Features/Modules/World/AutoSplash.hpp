@@ -11,7 +11,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two throws", 1500.f, 200.f, 6000.f, 100.f);
     BoolSetting mOnlySplash = BoolSetting("Only Splash", "Only use items named splash", true);
 
-    AutoSplash() : ModuleBase<AutoSplash>("AutoSplash", "Throws a splash potion while you are hurt", ModuleCategory::World, 0, false)
+    AutoSplash() : ModuleBase<AutoSplash>("AutoSplash", "Throws splash potions when you are low", ModuleCategory::World, 0, false)
     {
         addSettings(&mHealth, &mDelay, &mOnlySplash);
         mNames = {{Lowercase, "autosplash"},

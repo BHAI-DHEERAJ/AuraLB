@@ -10,7 +10,7 @@ class Freelook : public ModuleBase<Freelook>
 public:
     NumberSetting mSensitivity = NumberSetting("Sensitivity", "Mouse sensitivity while looking around", 1.f, 0.1f, 4.f, 0.1f);
 
-    Freelook() : ModuleBase<Freelook>("Freelook", "Look around without changing your movement direction", ModuleCategory::Movement, 0, false)
+    Freelook() : ModuleBase<Freelook>("Freelook", "Move straight while moving your camera around", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mSensitivity);
         mNames = {{Lowercase, "freelook"},

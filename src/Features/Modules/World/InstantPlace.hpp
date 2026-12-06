@@ -10,7 +10,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two places", 50.f, 0.f, 400.f, 5.f);
     BoolSetting mWhileJumping = BoolSetting("While Jumping", "Place whenever you are in the air", true);
 
-    InstantPlace() : ModuleBase<InstantPlace>("InstantPlace", "Keeps a block under you while jumping", ModuleCategory::World, 0, false)
+    InstantPlace() : ModuleBase<InstantPlace>("InstantPlace", "Place a block without the delay", ModuleCategory::World, 0, false)
     {
         addSettings(&mDelay, &mWhileJumping);
         mNames = {{Lowercase, "instantplace"},

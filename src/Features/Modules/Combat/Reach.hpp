@@ -14,7 +14,7 @@ public:
     BoolSetting mOnlyWhileAttacking =
         BoolSetting("Only While Attacking", "Only extend the reach while an entity is in sight", false);
 
-    Reach() : ModuleBase<Reach>("Reach", "Extends your interaction range", ModuleCategory::Combat, 0, false)
+    Reach() : ModuleBase<Reach>("Reach", "Increases your reach", ModuleCategory::Combat, 0, false)
     {
         addSettings(&mEntityRange, &mBlockRange, &mOnlyWhileAttacking);
         mNames = {{Lowercase, "reach"}, {LowercaseSpaced, "reach"}, {Normal, "Reach"}, {NormalSpaced, "Reach"}};

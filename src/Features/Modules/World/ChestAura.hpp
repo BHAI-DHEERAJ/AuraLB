@@ -12,7 +12,7 @@ public:
     BoolSetting mThroughWalls = BoolSetting("Through Walls", "Also count containers you cannot see", true);
     BoolSetting mNotify = BoolSetting("Notify", "Report new containers in chat", true);
 
-    ChestAura() : ModuleBase<ChestAura>("ChestAura", "Counts the containers around you", ModuleCategory::World, 0, false)
+    ChestAura() : ModuleBase<ChestAura>("ChestAura", "Aura for opening chests", ModuleCategory::Player, 0, false)
     {
         addSettings(&mRange, &mDelay, &mThroughWalls, &mNotify);
         mNames = {{Lowercase, "chestaura"},

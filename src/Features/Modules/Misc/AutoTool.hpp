@@ -10,7 +10,7 @@ public:
     BoolSetting mHold = BoolSetting("While Mining", "Only swap while mining", true);
     BoolSetting mSwords = BoolSetting("Swords", "Treat swords as tools", true);
 
-    AutoTool() : ModuleBase<AutoTool>("AutoTool", "Swaps to the best tool automatically", ModuleCategory::Misc, 0, false)
+    AutoTool() : ModuleBase<AutoTool>("AutoTool", "Switches to the best tool for the block", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mHold, &mSwords);
         mNames = {{Lowercase, "autotool"},

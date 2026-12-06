@@ -27,7 +27,7 @@ public:
     BoolSetting mTracers = BoolSetting("Tracers", "Draw a line to every block found", true);
     BoolSetting mNotify = BoolSetting("Notify", "Print a summary to chat when a new stash is found", true);
 
-    StashFinder() : ModuleBase<StashFinder>("StashFinder", "Finds chests and ores around you", ModuleCategory::World, 0,
+    StashFinder() : ModuleBase<StashFinder>("StashFinder", "Finds stashes around you", ModuleCategory::World, 0,
                                             false)
     {
         addSettings(&mTarget, &mRadius, &mTracers, &mNotify);

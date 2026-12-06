@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Upwards speed while swimming up", 0.32f, 0.f, 1.f, 0.01f);
     NumberSetting mSink = NumberSetting("Sink Speed", "Downwards speed while swimming down", 0.24f, 0.f, 1.f, 0.01f);
 
-    AirSwim() : ModuleBase<AirSwim>("AirSwim", "Swim through the air with the jump and sneak keys", ModuleCategory::Movement, 0, false)
+    AirSwim() : ModuleBase<AirSwim>("AirSwim", "Swim even though your in air", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mSink);
         mNames = {{Lowercase, "airswim"},

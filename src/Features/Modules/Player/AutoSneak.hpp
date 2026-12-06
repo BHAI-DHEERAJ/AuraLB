@@ -10,7 +10,7 @@ public:
     BoolSetting mOnlyWhileStill = BoolSetting("Only While Still", "Only sneak when you are not moving", false);
     BoolSetting mWhileUsing = BoolSetting("While Using", "Sneak while right clicking an item", false);
 
-    AutoSneak() : ModuleBase<AutoSneak>("AutoSneak", "Keeps you sneaking", ModuleCategory::Player, 0, false)
+    AutoSneak() : ModuleBase<AutoSneak>("AutoSneak", "Automatically sneak without holding the key", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mOnlyWhileStill, &mWhileUsing);
         mNames = {{Lowercase, "autosneak"},

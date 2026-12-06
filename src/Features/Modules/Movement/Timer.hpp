@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Ticks per second, 20 is vanilla", 26.f, 5.f, 100.f, 1.f);
     BoolSetting mOnlyWhileMoving = BoolSetting("Only While Moving", "Only speed up while moving", false);
 
-    Timer() : ModuleBase<Timer>("Timer", "Changes the game tick rate", ModuleCategory::Movement, 0, false)
+    Timer() : ModuleBase<Timer>("Timer", "Increase the ticks per second", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mSpeed, &mOnlyWhileMoving);
         mNames = {{Lowercase, "timer"},

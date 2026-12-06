@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Upwards speed while climbing", 0.28f, 0.1f, 0.6f, 0.01f);
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between climb steps", 80.f, 0.f, 500.f, 10.f);
 
-    Spider() : ModuleBase<Spider>("Spider", "Climb walls like a spider", ModuleCategory::Movement, 0, false)
+    Spider() : ModuleBase<Spider>("Spider", "Climb walls", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mDelay);
         mNames = {{Lowercase, "spider"},

@@ -10,7 +10,7 @@ public:
     NumberSetting mAmount = NumberSetting("Zoom", "Field of view divisor", 4.f, 1.5f, 10.f, 0.5f);
     BoolSetting mSmooth = BoolSetting("Smooth", "Ease the fov in and out", true);
 
-    Zoom() : ModuleBase<Zoom>("Zoom", "Zoom in by holding the module key", ModuleCategory::Visual, 0, false)
+    Zoom() : ModuleBase<Zoom>("Zoom", "Zoom in or out!", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mAmount, &mSmooth);
         mNames = {{Lowercase, "zoom"}, {LowercaseSpaced, "zoom"}, {Normal, "Zoom"}, {NormalSpaced, "Zoom"}};

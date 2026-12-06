@@ -11,7 +11,7 @@ public:
     NumberSetting mOffsetY = NumberSetting("Y", "Distance from the top of the screen", 24.f, 0.f, 400.f, 4.f);
     BoolSetting mDegrees = BoolSetting("Degrees", "Show the yaw in degrees", true);
 
-    Compass() : ModuleBase<Compass>("Compass", "Shows a compass strip with your heading", ModuleCategory::Visual, 0, false)
+    Compass() : ModuleBase<Compass>("Compass", "Compass", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mWidth, &mOffsetY, &mDegrees);
         mNames = {{Lowercase, "compass"},

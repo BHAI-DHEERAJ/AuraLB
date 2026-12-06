@@ -13,7 +13,7 @@ public:
     BoolSetting mTeleportBack = BoolSetting("Teleport Back", "Move back to the last safe position", true);
     BoolSetting mNotify = BoolSetting("Notify", "Show a chat message when you are caught", false);
 
-    AntiVoid() : ModuleBase<AntiVoid>("AntiVoid", "Catches you when you fall into the void", ModuleCategory::Movement, 0, false)
+    AntiVoid() : ModuleBase<AntiVoid>("AntiVoid", "Automatically teleports you back up if you fall down more than X blocks", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mHeight, &mTeleportBack, &mNotify);
         mNames = {{Lowercase, "antivoid"},

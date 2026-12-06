@@ -10,7 +10,7 @@ public:
     NumberSetting mHeight = NumberSetting("Height", "Vertical speed applied when jumping", 0.55f, 0.42f, 1.5f, 0.01f);
     BoolSetting mAutoJump = BoolSetting("Auto Jump", "Jump without holding space", false);
 
-    HighJump() : ModuleBase<HighJump>("HighJump", "Jump higher than normally possible", ModuleCategory::Movement, 0, false)
+    HighJump() : ModuleBase<HighJump>("HighJump", "Jump higher than ever before", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mHeight, &mAutoJump);
         mNames = {{Lowercase, "highjump"},

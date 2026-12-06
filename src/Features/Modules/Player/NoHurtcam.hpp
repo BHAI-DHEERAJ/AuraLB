@@ -10,7 +10,7 @@ public:
     NumberSetting mRotation = NumberSetting("Rotation", "How much of the hurt rotation is kept (0 - 100%)", 0.f, 0.f,
                                             100.f, 5.f);
 
-    NoHurtcam() : ModuleBase<NoHurtcam>("NoHurtcam", "No camera shake when you get hit", ModuleCategory::Player, 0,
+    NoHurtcam() : ModuleBase<NoHurtcam>("NoHurtcam", "Disables rotation of the camera when hit", ModuleCategory::Visual, 0,
                                         false)
     {
         addSettings(&mRotation);

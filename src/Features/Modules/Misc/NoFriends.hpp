@@ -7,7 +7,7 @@
 class NoFriends : public ModuleBase<NoFriends>
 {
 public:
-    NoFriends() : ModuleBase<NoFriends>("NoFriends", "Ignores your friends list", ModuleCategory::Misc, 0, false)
+    NoFriends() : ModuleBase<NoFriends>("NoFriends", "Ignores friend list check", ModuleCategory::Player, 0, false)
     {
         mNames = {{Lowercase, "nofriends"},
                   {LowercaseSpaced, "no friends"},

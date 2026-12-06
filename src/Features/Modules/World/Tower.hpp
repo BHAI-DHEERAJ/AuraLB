@@ -12,7 +12,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two blocks", 60.f, 0.f, 500.f, 10.f);
     BoolSetting mOnlyJumping = BoolSetting("Only While Jumping", "Only tower while the jump key is held", true);
 
-    Tower() : ModuleBase<Tower>("Tower", "Builds a pillar underneath you", ModuleCategory::World, 0, false)
+    Tower() : ModuleBase<Tower>("Tower", "Like scaffold, but vertically and a lot faster", ModuleCategory::World, 0, false)
     {
         addSettings(&mDelay, &mOnlyJumping);
         mNames = {{Lowercase, "tower"},

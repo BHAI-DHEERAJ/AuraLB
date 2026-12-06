@@ -14,7 +14,7 @@ public:
     BoolSetting mHideVanilla = BoolSetting("Hide Vanilla", "Cancel the game nametags while this is on", false);
     NumberSetting mRange = NumberSetting("Range", "Maximum distance to draw", 48.f, 8.f, 128.f, 4.f);
 
-    Nametags() : ModuleBase<Nametags>("Nametags", "Better nametags", ModuleCategory::Visual, 0, false)
+    Nametags() : ModuleBase<Nametags>("Nametags", "Shows betterar aways", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mHealth, &mDistance, &mHideVanilla, &mRange);
         mNames = {{Lowercase, "nametags"},

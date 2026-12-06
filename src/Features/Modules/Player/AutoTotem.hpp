@@ -11,7 +11,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between checks", 150.f, 0.f, 1000.f, 10.f);
     BoolSetting mAlways = BoolSetting("Always", "Ignore the health setting", true);
 
-    AutoTotem() : ModuleBase<AutoTotem>("AutoTotem", "Automatically holds a totem of undying", ModuleCategory::Player, 0, false)
+    AutoTotem() : ModuleBase<AutoTotem>("AutoTotem", "Automatically puts totems into your offhand", ModuleCategory::Player, 0, false)
     {
         addSettings(&mHealth, &mDelay, &mAlways);
         mNames = {{Lowercase, "autototem"},

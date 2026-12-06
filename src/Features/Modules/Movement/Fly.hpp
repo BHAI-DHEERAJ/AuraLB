@@ -21,7 +21,7 @@ public:
     BoolSetting mTimer = BoolSetting("Timer Boost", "Speeds up the game timer while flying", false);
     NumberSetting mTimerSpeed = NumberSetting("Timer Speed", "Tick rate applied by the timer boost", 40.f, 20.f, 120.f, 1.f);
 
-    Fly() : ModuleBase<Fly>("Fly", "Fly through the air", ModuleCategory::Movement, 0, false)
+    Fly() : ModuleBase<Fly>("Fly", "Enables fly like in creative mode", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mMode, &mSpeed, &mVerticalSpeed, &mTimer, &mTimerSpeed);
         VISIBILITY_CONDITION(mTimerSpeed, mTimer.mValue);

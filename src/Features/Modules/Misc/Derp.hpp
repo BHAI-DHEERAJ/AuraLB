@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Degrees per tick", 25.f, 1.f, 120.f, 1.f);
     BoolSetting mPitch = BoolSetting("Pitch", "Also spin the pitch", true);
 
-    Derp() : ModuleBase<Derp>("Derp", "Makes you look around randomly", ModuleCategory::Misc, 0, false)
+    Derp() : ModuleBase<Derp>("Derp", "lol you stupid", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mSpeed, &mPitch);
         mNames = {{Lowercase, "derp"},

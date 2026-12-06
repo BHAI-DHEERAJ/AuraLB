@@ -10,7 +10,7 @@ public:
     NumberSetting mHeight = NumberSetting("Height", "The step height", 1.5f, 0.6f, 4.f, 0.1f);
     BoolSetting mOnlyOnGround = BoolSetting("Only On Ground", "Only apply the step height while grounded", true);
 
-    Step() : ModuleBase<Step>("Step", "Walk up blocks", ModuleCategory::Movement, 0, false)
+    Step() : ModuleBase<Step>("Step", "Increases your step height", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mHeight, &mOnlyOnGround);
         mNames = {{Lowercase, "step"}, {LowercaseSpaced, "step"}, {Normal, "Step"}, {NormalSpaced, "Step"}};

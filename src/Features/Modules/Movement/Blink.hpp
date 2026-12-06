@@ -10,7 +10,7 @@ public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two releases", 400.f, 50.f, 3000.f, 50.f);
     BoolSetting mNotify = BoolSetting("Notify", "Show a chat message on every release", false);
 
-    Blink() : ModuleBase<Blink>("Blink", "Moves you in short teleport-like bursts", ModuleCategory::Movement, 0, false)
+    Blink() : ModuleBase<Blink>("Blink", "Stops you from sending packets and then sends them in a bunch", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mDelay, &mNotify);
         mNames = {{Lowercase, "blink"},

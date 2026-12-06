@@ -14,7 +14,7 @@ public:
     BoolSetting mWeaponsOnly = BoolSetting("Weapons Only", "Only attack while holding a sword", false);
     BoolSetting mSwing = BoolSetting("Swing", "Play the swing animation", true);
 
-    TriggerBot() : ModuleBase<TriggerBot>("TriggerBot", "Attacks the entity under your crosshair", ModuleCategory::Combat, 0,
+    TriggerBot() : ModuleBase<TriggerBot>("TriggerBot", "Attacks entities you're looking at", ModuleCategory::Combat, 0,
                                           false)
     {
         addSettings(&mAPS, &mRange, &mWeaponsOnly, &mSwing);

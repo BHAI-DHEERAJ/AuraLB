@@ -19,7 +19,7 @@ public:
     NumberSetting mHurtTimeWindow =
         NumberSetting("Hurt Window", "The hurt time to crit within (ticks)", 6.f, 1.f, 10.f, 1.f);
 
-    Criticals() : ModuleBase<Criticals>("Criticals", "Always hit critical hits", ModuleCategory::Combat, 0, false)
+    Criticals() : ModuleBase<Criticals>("Criticals", "Each hit is a critical hit", ModuleCategory::Combat, 0, false)
     {
         addSettings(&mMode, &mHurtTime, &mHurtTimeWindow);
         VISIBILITY_CONDITION(mHurtTimeWindow, mHurtTime.mValue);

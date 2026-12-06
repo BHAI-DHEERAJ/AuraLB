@@ -14,7 +14,7 @@ public:
     NumberSetting mWidth = NumberSetting("Width", "Hitbox width", 0.6f, 0.2f, 10.f, 0.1f);
     NumberSetting mRange = NumberSetting("Range", "Only enlarge entities inside this distance", 16.f, 2.f, 64.f, 1.f);
 
-    Hitbox() : ModuleBase<Hitbox>("Hitbox", "Increase an entity's hitbox size", ModuleCategory::Combat, 0, false)
+    Hitbox() : ModuleBase<Hitbox>("Hitbox", "Increase an entitys hitbox size", ModuleCategory::Combat, 0, false)
     {
         addSettings(&mHeight, &mWidth, &mRange);
         mNames = {{Lowercase, "hitbox"}, {LowercaseSpaced, "hit box"}, {Normal, "Hitbox"}, {NormalSpaced, "Hit Box"}};

@@ -9,7 +9,7 @@ class NoSwing : public ModuleBase<NoSwing>
 public:
     BoolSetting mClientSide = BoolSetting("Client Side", "Only hide the animation locally", false);
 
-    NoSwing() : ModuleBase<NoSwing>("NoSwing", "Removes your hand swing animation", ModuleCategory::Visual, 0, false)
+    NoSwing() : ModuleBase<NoSwing>("NoSwing", "Disable arm swing animation", ModuleCategory::Player, 0, false)
     {
         addSettings(&mClientSide);
         mNames = {{Lowercase, "noswing"},

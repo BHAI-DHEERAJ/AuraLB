@@ -13,7 +13,7 @@ public:
     BoolSetting mDirection = BoolSetting("Direction", "Show the compass direction", true);
     BoolSetting mBackground = BoolSetting("Background", "Draw a panel behind the text", true);
 
-    Hud() : ModuleBase<Hud>("Hud", "Shows an info panel on your screen", ModuleCategory::Visual, 0, false)
+    Hud() : ModuleBase<Hud>("Hud", "On screen info", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mCoords, &mSpeed, &mFps, &mDirection, &mBackground);
         mNames = {{Lowercase, "hud"}, {LowercaseSpaced, "hud"}, {Normal, "Hud"}, {NormalSpaced, "Hud"}};

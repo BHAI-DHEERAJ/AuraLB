@@ -10,7 +10,7 @@ public:
     NumberSetting mHealth = NumberSetting("Health", "Eat when health drops below this", 14.f, 1.f, 20.f, 1.f);
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two apples", 1200.f, 200.f, 4000.f, 100.f);
 
-    AutoGapple() : ModuleBase<AutoGapple>("AutoGapple", "Eats a golden apple when you are low", ModuleCategory::Player, 0, false)
+    AutoGapple() : ModuleBase<AutoGapple>("AutoGapple", "Auto eat gapples if you're low health", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mHealth, &mDelay);
         mNames = {{Lowercase, "autogapple"},

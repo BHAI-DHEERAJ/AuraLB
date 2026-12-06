@@ -11,7 +11,7 @@ public:
     EnumSettingT<int> mMessage = EnumSettingT<int>("Message", "The message that gets sent", 0, "auralb on top",
                                                    "auralb > horion", "gg", "buying shulkers", "ez");
 
-    Spammer() : ModuleBase<Spammer>("Spammer", "Spams a chat message", ModuleCategory::Misc, 0, false)
+    Spammer() : ModuleBase<Spammer>("Spammer", "Spams a message in a specified delay", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mDelay, &mMessage);
         mNames = {{Lowercase, "spammer"},

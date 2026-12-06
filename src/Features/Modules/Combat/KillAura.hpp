@@ -27,7 +27,7 @@ public:
     BoolSetting mVisuals = BoolSetting("Target Visuals", "Draw a marker on the current target", true);
     BoolSetting mNotify = BoolSetting("Notify", "Show a chat message when the target changes", false);
 
-    KillAura() : ModuleBase<KillAura>("KillAura", "Automatically attacks nearby players", ModuleCategory::Combat, 0, false)
+    KillAura() : ModuleBase<KillAura>("KillAura", "Attacks entities around you automatically", ModuleCategory::Combat, 0, false)
     {
         addSettings(&mMode, &mRange, &mAPS, &mPlayersOnly, &mThroughWalls, &mSwing, &mFaceTarget, &mVisuals, &mNotify);
         mNames = {

@@ -8,7 +8,7 @@ class AntiImmobile : public ModuleBase<AntiImmobile>
 {
 public:
     AntiImmobile()
-        : ModuleBase<AntiImmobile>("AntiImmobile", "Disables the immobile flag set by some servers",
+        : ModuleBase<AntiImmobile>("AntiImmobile", "Disables immobile flag set by some servers to prevent you from moving",
                                    ModuleCategory::Misc, 0, false)
     {
         mNames = {{Lowercase, "antiimmobile"},

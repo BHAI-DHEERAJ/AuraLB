@@ -21,7 +21,7 @@ public:
     BoolSetting mHold = BoolSetting("Hold", "Only click while the button is held down", true);
     BoolSetting mWeaponsOnly = BoolSetting("Weapons Only", "Only click while holding a sword", false);
 
-    AutoClicker() : ModuleBase<AutoClicker>("AutoClicker", "Clicks for you", ModuleCategory::Combat, 0, false)
+    AutoClicker() : ModuleBase<AutoClicker>("AutoClicker", "A simple autoclicker, automatically clicks for you", ModuleCategory::Combat, 0, false)
     {
         addSettings(&mButton, &mCPSMin, &mCPSMax, &mHold, &mWeaponsOnly);
         mNames = {{Lowercase, "autoclicker"},

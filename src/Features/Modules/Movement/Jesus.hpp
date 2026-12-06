@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Horizontal speed while walking on water", 0.35f, 0.05f, 1.f, 0.01f);
     BoolSetting mOnlyStill = BoolSetting("Only While Still", "Only float when you are not moving", false);
 
-    Jesus() : ModuleBase<Jesus>("Jesus", "Walk on the surface of water", ModuleCategory::Movement, 0, false)
+    Jesus() : ModuleBase<Jesus>("Jesus", "Walk over water, like Jesus", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mOnlyStill);
         mNames = {{Lowercase, "jesus"},

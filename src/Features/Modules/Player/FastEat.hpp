@@ -9,7 +9,7 @@ class FastEat : public ModuleBase<FastEat>
 public:
     NumberSetting mMultiplier = NumberSetting("Multiplier", "How much faster eating is", 2.f, 1.f, 6.f, 0.5f);
 
-    FastEat() : ModuleBase<FastEat>("FastEat", "Eats food faster", ModuleCategory::Player, 0, false)
+    FastEat() : ModuleBase<FastEat>("FastEat", "Eat faster", ModuleCategory::Player, 0, false)
     {
         addSettings(&mMultiplier);
         mNames = {{Lowercase, "fasteat"},

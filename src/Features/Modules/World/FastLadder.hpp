@@ -9,7 +9,7 @@ class FastLadder : public ModuleBase<FastLadder>
 public:
     NumberSetting mSpeed = NumberSetting("Speed", "Upwards speed on a ladder", 0.35f, 0.1f, 1.f, 0.01f);
 
-    FastLadder() : ModuleBase<FastLadder>("FastLadder", "Climbs ladders faster", ModuleCategory::World, 0, false)
+    FastLadder() : ModuleBase<FastLadder>("FastLadder", "Climb up ladders faster", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed);
         mNames = {{Lowercase, "fastladder"},

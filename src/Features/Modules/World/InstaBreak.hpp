@@ -11,7 +11,7 @@ public:
     BoolSetting mIgnoreBedrock = BoolSetting("Ignore Bedrock", "Never try to break bedrock", true);
     BoolSetting mFlatten = BoolSetting("Flatten", "Only break blocks at or below your feet", false);
 
-    InstaBreak() : ModuleBase<InstaBreak>("InstaBreak", "Breaks blocks without mining time", ModuleCategory::World, 0, false)
+    InstaBreak() : ModuleBase<InstaBreak>("InstaBreak", "Break any block instantly", ModuleCategory::World, 0, false)
     {
         addSettings(&mDelay, &mIgnoreBedrock, &mFlatten);
         mNames = {{Lowercase, "instabreak"},

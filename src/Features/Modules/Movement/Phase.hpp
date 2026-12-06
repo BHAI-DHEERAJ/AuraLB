@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Horizontal speed while phasing", 0.3f, 0.05f, 1.f, 0.01f);
     BoolSetting mVertical = BoolSetting("Vertical", "Also phase up and down with jump and sneak", false);
 
-    Phase() : ModuleBase<Phase>("Phase", "Lets you walk through solid blocks", ModuleCategory::Movement, 0, false)
+    Phase() : ModuleBase<Phase>("Phase", "Walk through walls", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mSpeed, &mVertical);
         mNames = {{Lowercase, "phase"},

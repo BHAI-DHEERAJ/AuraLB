@@ -12,7 +12,7 @@ public:
     BoolSetting mKeepFood = BoolSetting("Keep Food", "Never drop food", true);
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between drops", 120.f, 40.f, 1000.f, 20.f);
 
-    InventoryCleaner() : ModuleBase<InventoryCleaner>("InventoryCleaner", "Drops the junk items in your inventory",
+    InventoryCleaner() : ModuleBase<InventoryCleaner>("InventoryCleaner", "Automatically throws not needed stuff out of your inventory",
                                                       ModuleCategory::Player, 0, false)
     {
         addSettings(&mDropJunk, &mKeepTools, &mKeepFood, &mDelay);

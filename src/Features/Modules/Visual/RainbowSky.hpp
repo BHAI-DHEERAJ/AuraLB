@@ -10,7 +10,7 @@ public:
     NumberSetting mSpeed = NumberSetting("Speed", "Colour cycle speed", 1.f, 0.1f, 5.f, 0.1f);
     NumberSetting mSaturation = NumberSetting("Saturation", "Colour saturation", 0.8f, 0.f, 1.f, 0.05f);
 
-    RainbowSky() : ModuleBase<RainbowSky>("RainbowSky", "Cycles the sky colour", ModuleCategory::Visual, 0, false)
+    RainbowSky() : ModuleBase<RainbowSky>("RainbowSky", "Makes your sky look rainbow!", ModuleCategory::Visual, 0, false)
     {
         addSettings(&mSpeed, &mSaturation);
         mNames = {{Lowercase, "rainbowsky"},

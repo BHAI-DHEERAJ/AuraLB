@@ -11,7 +11,7 @@ public:
     BoolSetting mJump = BoolSetting("Jump", "Jump instead of sneaking", true);
     BoolSetting mRotate = BoolSetting("Rotate", "Also swing the view around", false);
 
-    AntiAFK() : ModuleBase<AntiAFK>("AntiAFK", "Keeps moving you so you are not kicked", ModuleCategory::Misc, 0, false)
+    AntiAFK() : ModuleBase<AntiAFK>("AntiAFK", "Keeps you from being kicked for being idle", ModuleCategory::Misc, 0, false)
     {
         addSettings(&mInterval, &mJump, &mRotate);
         mNames = {{Lowercase, "antiafk"},

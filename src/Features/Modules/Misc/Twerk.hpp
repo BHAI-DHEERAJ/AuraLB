@@ -9,7 +9,7 @@ class Twerk : public ModuleBase<Twerk>
 public:
     NumberSetting mDelay = NumberSetting("Delay", "Milliseconds between two sneaks", 120.f, 20.f, 1000.f, 10.f);
 
-    Twerk() : ModuleBase<Twerk>("Twerk", "Spams the sneak key", ModuleCategory::Misc, 0, false)
+    Twerk() : ModuleBase<Twerk>("Twerk", "Crouch Spam", ModuleCategory::Movement, 0, false)
     {
         addSettings(&mDelay);
         mNames = {{Lowercase, "twerk"},

@@ -32,7 +32,7 @@ public:
     BoolSetting mShowDistance = BoolSetting("Distance", "Print the distance next to every anchor", true);
     NumberSetting mMaxResults = NumberSetting("Max Results", "Upper bound of anchors to draw", 400.f, 16.f, 9999.f, 16.f);
 
-    RespawnAnchorESP() : ModuleBase<RespawnAnchorESP>("RespawnAnchorESP", "Draws respawn anchors around you",
+    RespawnAnchorESP() : ModuleBase<RespawnAnchorESP>("RespawnAnchorESP", "ESP for respawn anchors",
                                                       ModuleCategory::Visual, 0, false)
     {
         addSettings(&mRange, &mMode, &mBeds, &mFill, &mShowDistance, &mMaxResults);
