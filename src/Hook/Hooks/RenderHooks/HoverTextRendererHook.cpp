@@ -20,7 +20,10 @@ void HoverTextRendererHook::onHoverTextRendererRender(HoverTextRenderer* _this, 
     HoverTextRender::mInfo.mText = _this->mFilteredContent;
     HoverTextRender::mInfo.mPos = glm::vec2(ImRenderUtils::getMousePos().x + 3, ImRenderUtils::getMousePos().y + 3);
 
-    if (gFeatureManager->mModuleManager->getModule<Interface>()->mEnabled && gFeatureManager->mModuleManager->getModule<Interface>()->mHoveredItem.mValue)
+    // The interface module is not registered, so the hovered item is never
+    // hidden.
+    auto* interfaceModule = gFeatureManager->mModuleManager->getModule<Interface>();
+    if (interfaceModule && interfaceModule->mEnabled && interfaceModule->mHoveredItem.mValue)
     {
         return;
     }

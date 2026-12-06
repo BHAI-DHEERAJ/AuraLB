@@ -29,7 +29,8 @@ void ItemPhysics::glm_rotate(glm::mat4x4 &mat, float angle, float x, float y, fl
     using glm_rotate_t = void(__fastcall*)(glm::mat4x4&, float, float, float, float);
     static auto glm_rotate = reinterpret_cast<glm_rotate_t>(rotateSig);
 
-    if (!thisMod->mEnabled)
+    // The module is not registered, so there is nothing to draw.
+    if (!thisMod || !thisMod->mEnabled)
     {
         return;
     }

@@ -14,6 +14,10 @@ static Interface* interfaceMod;
 std::string Module::getSettingDisplayText()
 {
     if (!interfaceMod) interfaceMod = gFeatureManager->mModuleManager->getModule<Interface>();
+    // The interface module is not registered, so there is no naming style to
+    // apply. The default style is used instead.
+    if (!interfaceMod) return getSettingDisplay();
+
     auto style = static_cast<NamingStyle>(interfaceMod->mNamingStyle.mValue);
     if (style == Lowercase || style == LowercaseSpaced)
         return StringUtils::toLower(getSettingDisplay());
@@ -23,6 +27,9 @@ std::string Module::getSettingDisplayText()
 std::string& Module::getName()
 {
     if (!interfaceMod) interfaceMod = gFeatureManager->mModuleManager->getModule<Interface>();
+    // The interface module is not registered, so the normal name is used.
+    if (!interfaceMod) return mNames[Normal];
+
     auto style = static_cast<NamingStyle>(interfaceMod->mNamingStyle.mValue);
     return mNames[style];
 }

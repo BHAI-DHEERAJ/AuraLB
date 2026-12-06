@@ -19,7 +19,8 @@ void* SetupAndRenderHook::onSetupAndRender(void* screenView, void* mcuirc)
 {
     auto ci = ClientInstance::get();
     auto Clickgui = gFeatureManager->mModuleManager->getModule<ClickGui>();
-    if (Clickgui->mEnabled)ci->releaseMouse();
+    // The click gui is not registered, so the mouse is never released here.
+    if (Clickgui && Clickgui->mEnabled)ci->releaseMouse();
     auto original = mSetupAndRenderDetour->getOriginal<&SetupAndRenderHook::onSetupAndRender>();
 
     static bool once = false;

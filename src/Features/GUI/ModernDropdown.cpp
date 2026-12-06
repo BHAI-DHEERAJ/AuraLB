@@ -38,7 +38,11 @@ ImVec4 ModernGui::getCenter(ImVec4& vec)
 void ModernGui::render(float animation, float inScale, int& scrollDirection, char* h, float blur, float midclickRounding, bool isPressingShift)
 {
     static auto interfaceMod = gFeatureManager->mModuleManager->getModule<Interface>();
-    bool lowercase = interfaceMod->mNamingStyle.mValue == NamingStyle::Lowercase || interfaceMod->mNamingStyle.mValue == NamingStyle::LowercaseSpaced;
+    // The interface module is not registered, so the normal naming style is
+    // used.
+    bool lowercase = interfaceMod &&
+                    (interfaceMod->mNamingStyle.mValue == NamingStyle::Lowercase ||
+                     interfaceMod->mNamingStyle.mValue == NamingStyle::LowercaseSpaced);
 
     FontHelper::pushPrefFont(true, false, true);
     ImVec2 screen = ImRenderUtils::getScreenSize();
@@ -93,7 +97,8 @@ void ModernGui::render(float animation, float inScale, int& scrollDirection, cha
     static std::vector<std::shared_ptr<Module>>& modules = gFeatureManager->mModuleManager->getModules();
 
     static auto* clickGui = gFeatureManager->mModuleManager->getModule<ClickGui>();
-    bool isEnabled = clickGui->mEnabled;
+    // The click gui is not registered, so it can never be open.
+    bool isEnabled = clickGui && clickGui->mEnabled;
     std::string tooltip = "";
 
     float textSize = inScale;

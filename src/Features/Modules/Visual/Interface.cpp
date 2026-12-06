@@ -110,11 +110,17 @@ void Interface::renderHoverText()
 {
     static EasingUtil inEase;
 
-    (HoverTextRender::mTimeDisplayed != 0 && gFeatureManager->mModuleManager->getModule<ClickGui>()->mEnabled != true) ?
+    // The click gui is not registered, so it is never open.
+    static const bool clickGuiEnabled = []() {
+        auto* clickGui = gFeatureManager->mModuleManager->getModule<ClickGui>();
+        return clickGui && clickGui->mEnabled;
+    }();
+
+    (HoverTextRender::mTimeDisplayed != 0 && !clickGuiEnabled) ?
             inEase.incrementPercentage(ImRenderUtils::getDeltaTime() * 2)
             : inEase.decrementPercentage(ImRenderUtils::getDeltaTime() * 4);
 
-    float inScale = HoverTextRender::mTimeDisplayed != 0 && gFeatureManager->mModuleManager->getModule<ClickGui>()->mEnabled != true ? inEase.easeOutExpo() : inEase.easeOutBack();
+    float inScale = HoverTextRender::mTimeDisplayed != 0 && !clickGuiEnabled ? inEase.easeOutExpo() : inEase.easeOutBack();
 
     if (inEase.isPercentageMax())
         inScale = 1;
