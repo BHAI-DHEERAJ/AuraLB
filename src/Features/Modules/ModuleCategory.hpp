@@ -13,8 +13,8 @@ enum class ModuleCategory {
     Movement,
     Player,
     Visual,
-    Misc,
-    DonutSMP
+    World,
+    Misc
 };
 
 static std::vector<std::string> ModuleCategoryNames = {
@@ -22,8 +22,8 @@ static std::vector<std::string> ModuleCategoryNames = {
     "Movement",
     "Player",
     "Visual",
-    "Misc",
-    "DonutSMP"
+    "World",
+    "Misc"
 };
 
 static std::unordered_map<std::string, int> ModuleCategoryMap = {
@@ -31,6 +31,6 @@ static std::unordered_map<std::string, int> ModuleCategoryMap = {
     {"Movement", static_cast<int>(ModuleCategory::Movement)},
     {"Player", static_cast<int>(ModuleCategory::Player)},
     {"Visual", static_cast<int>(ModuleCategory::Visual)},
-    {"Misc", static_cast<int>(ModuleCategory::Misc)},
-    {"DonutSMP", static_cast<int>(ModuleCategory::DonutSMP)}
+    {"World", static_cast<int>(ModuleCategory::World)},
+    {"Misc", static_cast<int>(ModuleCategory::Misc)}
 };

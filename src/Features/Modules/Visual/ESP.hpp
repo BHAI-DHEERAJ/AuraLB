@@ -1,0 +1,28 @@
+#pragma once
+// ESP - boxes, health bars and nametags around actors.
+
+#include <Features/Modules/Module.hpp>
+#include <Features/Modules/Setting.hpp>
+
+class ESP : public ModuleBase<ESP>
+{
+public:
+    BoolSetting mBox = BoolSetting("Box", "Draw a box around every actor", true);
+    BoolSetting mHealth = BoolSetting("Health", "Show a health bar next to the box", true);
+    BoolSetting mNametags = BoolSetting("Nametags", "Show the actor name above the box", true);
+    BoolSetting mDistance = BoolSetting("Distance", "Show the distance in the nametag", true);
+    BoolSetting mMobs = BoolSetting("Mobs", "Also draw boxes around mobs", false);
+    NumberSetting mRange = NumberSetting("Range", "Maximum distance to draw", 64.f, 8.f, 256.f, 4.f);
+
+    ESP() : ModuleBase<ESP>("ESP", "Highlights actors through walls", ModuleCategory::Visual, 0, false)
+    {
+        addSettings(&mBox, &mHealth, &mNametags, &mDistance, &mMobs, &mRange);
+        mNames = {{Lowercase, "esp"}, {LowercaseSpaced, "esp"}, {Normal, "ESP"}, {NormalSpaced, "ESP"}};
+    }
+
+    void onEnable() override;
+    void onDisable() override;
+    void onRender(class RenderEvent& event);
+
+    std::string getSettingDisplay() override { return std::to_string(static_cast<int>(mRange.mValue)) + " blocks"; }
+};

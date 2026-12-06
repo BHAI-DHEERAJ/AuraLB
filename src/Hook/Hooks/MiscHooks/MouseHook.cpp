@@ -6,6 +6,7 @@
 
 
 #include "Features/Events/MouseEvent.hpp"
+#include <Features/GUI/ClickGui.hpp>
 
 struct ImGuiWindow;
 std::unique_ptr<Detour> MouseHook::mDetour = nullptr;
@@ -18,6 +19,9 @@ void MouseHook::onMouse(void* _this, char actionButtonId, int buttonData, short 
     
     auto oFunc = mDetour->getOriginal<&onMouse>();
     thisMouse = _this;
+
+    // while the menu is open the mouse belongs to the interface
+    if (ClickGui::isOpen() && forceMotionlessPointer != 2) return;
 
     if (forceMotionlessPointer == 2)
     {

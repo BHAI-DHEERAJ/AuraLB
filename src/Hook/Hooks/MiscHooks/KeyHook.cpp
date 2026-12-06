@@ -6,6 +6,7 @@
 
 #include <AuraLB.hpp>
 #include <Features/Events/KeyEvent.hpp>
+#include <Features/GUI/ClickGui.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
 
 std::unique_ptr<Detour> KeyHook::mDetour = nullptr;
@@ -144,6 +145,11 @@ void KeyHook::onKey(uint32_t key, bool isDown)
     }
 
     gFeatureManager->mDispatcher->trigger<KeyEvent>(holder);
+
+    // The click gui consumes its own key events (toggle key, key binds and the
+    // text input of the search box) before anything else gets to see them.
+    ClickGui::onKey((int)key, isDown);
+    if (ClickGui::isOpen() || ClickGui::isBindingKey()) return;
 
     if (holder->mCancelled) return;
 

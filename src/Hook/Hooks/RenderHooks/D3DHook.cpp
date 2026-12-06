@@ -9,6 +9,7 @@
 
 #include <kiero.hpp>
 #include <Features/Events/RenderEvent.hpp>
+#include <Features/GUI/ClickGui.hpp>
 #include <Features/Events/WindowResizeEvent.hpp>
 #include <SDK/Minecraft/Rendering/bgfx_context.hpp>
 #include <SDK/Minecraft/Rendering/GuiData.hpp>
@@ -452,6 +453,9 @@ HRESULT D3DHook::present(IDXGISwapChain* swapChain, UINT syncInterval, UINT flag
 
     auto holder = nes::make_holder<RenderEvent>();
     gFeatureManager->mDispatcher->trigger(holder);
+
+    // the click gui is not a module, it draws itself on top of every module
+    ClickGui::onRender();
 
     igEndFrame();
 

@@ -6,6 +6,7 @@
 
 #include "Command/CommandManager.hpp"
 #include "Modules/ModuleManager.hpp"
+#include <Features/GUI/ClickGui.hpp>
 
 void FeatureManager::init()
 {
@@ -19,6 +20,9 @@ void FeatureManager::init()
     mModuleManager = std::make_shared<ModuleManager>();
     mModuleManager->init();
     spdlog::info("Successfully initialized " + std::to_string(mModuleManager->mModules.size()) + " modules");
+
+    spdlog::info("initializing ClickGui");
+    ClickGui::init();
 
     spdlog::info("initializing CommandManager");
     mCommandManager = std::make_shared<CommandManager>();
@@ -35,6 +39,9 @@ void FeatureManager::init()
 void FeatureManager::shutdown()
 {
     spdlog::info("shutting down FeatureManager");
+
+    spdlog::info("shutting down ClickGui");
+    ClickGui::shutdown();
 
     spdlog::info("shutting down CommandManager");
     mCommandManager->shutdown();

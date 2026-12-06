@@ -30,6 +30,11 @@ void* PacketSendHook::onPacketSend(void* _this, Packet *packet) {
             auto event = nes::make_holder<ChatEvent>(message);
             gFeatureManager->mDispatcher->trigger(event);
             if (event->isCancelled()) return nullptr;
+
+            // modules (chat suffix and friends) are allowed to edit the message
+            const std::string& edited = event->getMessage();
+            if (edited != message && textPacket->mBody.index() == 1)
+                std::get<1>(textPacket->mBody).mMessage = edited;
         }
     }
 

@@ -5,27 +5,86 @@
 #include <Features/Modules/ModuleManager.hpp>
 #include <Features/Events/ClientTickEvent.hpp>
 
+#include "Combat/AutoClicker.hpp"
+#include "Combat/Criticals.hpp"
+#include "Combat/KillAura.hpp"
+#include "Combat/Reach.hpp"
+#include "Combat/TriggerBot.hpp"
+
+#include "Movement/Fly.hpp"
+#include "Movement/NoFall.hpp"
+#include "Movement/Speed.hpp"
+#include "Movement/Sprint.hpp"
+#include "Movement/Step.hpp"
+#include "Movement/Velocity.hpp"
+
+#include "Player/AutoEat.hpp"
+#include "Player/AutoRespawn.hpp"
+#include "Player/NoSlow.hpp"
+
+#include "Visual/ESP.hpp"
+#include "Visual/FullBright.hpp"
+#include "Visual/Tracers.hpp"
+#include "Visual/Watermark.hpp"
+
+#include "World/Nuker.hpp"
+#include "World/Scaffold.hpp"
+#include "World/StashFinder.hpp"
+
+#include "Misc/AutoTool.hpp"
+#include "Misc/ChatSuffix.hpp"
+#include "Misc/FakeLag.hpp"
+
 #include "spdlog/spdlog.h"
-
-
 
 void ModuleManager::init()
 {
-	// No modules are registered.
 	//
-	// The client itself (hooks, events, the command system and the config
-	// system) still works, there are just no features to turn on. Every
-	// module has to be registered in this function before it can be used,
-	// because the rest of the client looks the modules up by name and by
-	// type through getModule().
+	// Registering a module makes it available to the click gui, the command
+	// system and the config system. The order here is the order the modules
+	// appear in the gui.
 	//
-	// The module source files themselves are all still in the repository, so
-	// a module can be brought back by adding its include at the top of this
-	// file and its registration here:
-	//
-	//     #include "Combat/Aura.hpp"
-	//     ...
-	//     mModules.emplace_back(std::make_shared<Aura>());
+	auto add = [this](const std::shared_ptr<Module>& module)
+	{
+		if (!module) return;
+		mModules.emplace_back(module);
+	};
+
+	// Combat
+	add(std::make_shared<KillAura>());
+	add(std::make_shared<Reach>());
+	add(std::make_shared<AutoClicker>());
+	add(std::make_shared<TriggerBot>());
+	add(std::make_shared<Criticals>());
+
+	// Movement
+	add(std::make_shared<Fly>());
+	add(std::make_shared<Speed>());
+	add(std::make_shared<Sprint>());
+	add(std::make_shared<Step>());
+	add(std::make_shared<NoFall>());
+	add(std::make_shared<Velocity>());
+
+	// Player
+	add(std::make_shared<AutoEat>());
+	add(std::make_shared<NoSlow>());
+	add(std::make_shared<AutoRespawn>());
+
+	// Visual
+	add(std::make_shared<ESP>());
+	add(std::make_shared<Tracers>());
+	add(std::make_shared<FullBright>());
+	add(std::make_shared<Watermark>());
+
+	// World
+	add(std::make_shared<Scaffold>());
+	add(std::make_shared<Nuker>());
+	add(std::make_shared<StashFinder>());
+
+	// Misc
+	add(std::make_shared<AutoTool>());
+	add(std::make_shared<ChatSuffix>());
+	add(std::make_shared<FakeLag>());
 
 	for (auto& module : mModules)
 	{
@@ -38,7 +97,6 @@ void ModuleManager::init()
 			spdlog::error("Failed to initialize module {}: {}", module->mName, e.what());
 		}
 		catch (const nlohmann::json::exception& e)
-
 		{
 			spdlog::error("Failed to initialize module {}: {}", module->mName, e.what());
 		}
@@ -47,7 +105,6 @@ void ModuleManager::init()
 			spdlog::error("Failed to initialize module {}: unknown", module->mName);
 		}
 	}
-
 }
 
 void ModuleManager::shutdown()

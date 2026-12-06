@@ -173,7 +173,7 @@ add_compile_options($<$<CONFIG:Release>:/MP>) # multi-threaded compilation
 add_compile_options($<$<CONFIG:Release>:/Oy->) # omit frame pointers
 
 
-set(AURALB_VERSION "v1.0.0")
+set(AURALB_VERSION "1.1.0")
 add_compile_definitions(AURALB_VERSION="${AURALB_VERSION}")
 
 add_definitions(-DWIN32_LEAN_AND_MEAN)
