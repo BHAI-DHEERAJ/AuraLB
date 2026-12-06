@@ -1,28 +1,24 @@
 #pragma once
-// FakeLag - holds outgoing auth input back and replays it later.
+// FakeLag - holds your movement packets back in bursts.
 //
-// The game only hands the hook a raw packet pointer that it frees again right
-// after the hook returns, so the buffer stores copies instead. Auth input is
-// the only packet type whose layout is fully known here, which is why the
-// module only works on movement by default.
+// The packets the game hands to the hook are owned by the game, so they cannot
+// be copied and replayed safely. Instead the module simply drops every auth
+// input for the configured amount of time and then lets the next one through:
+// the client keeps moving locally while the server only hears from you again
+// when the burst ends, which is what makes you appear to lag behind.
 
 #include <Features/Modules/Module.hpp>
 #include <Features/Modules/Setting.hpp>
 
-#include <vector>
-
-#include <SDK/Minecraft/Network/Packets/PlayerAuthInputPacket.hpp>
-
 class FakeLag : public ModuleBase<FakeLag>
 {
 public:
-    NumberSetting mDelay = NumberSetting("Delay", "How long packets are held back (ms)", 250.f, 50.f, 2000.f, 10.f);
-    BoolSetting mMovementOnly = BoolSetting("Movement Only", "Only delay auth input packets", true);
-    BoolSetting mShowTimer = BoolSetting("Show Timer", "Draw the remaining buffer time", true);
+    NumberSetting mDelay = NumberSetting("Delay", "How long each burst lasts (ms)", 250.f, 50.f, 2000.f, 10.f);
+    BoolSetting mShowTimer = BoolSetting("Show Timer", "Draw the current burst", true);
 
-    FakeLag() : ModuleBase<FakeLag>("FakeLag", "Delays your outgoing packets", ModuleCategory::Misc, 0, false)
+    FakeLag() : ModuleBase<FakeLag>("FakeLag", "Lags your movement in bursts", ModuleCategory::Misc, 0, false)
     {
-        addSettings(&mDelay, &mMovementOnly, &mShowTimer);
+        addSettings(&mDelay, &mShowTimer);
         mNames = {{Lowercase, "fakelag"},
                   {LowercaseSpaced, "fake lag"},
                   {Normal, "FakeLag"},
@@ -37,14 +33,6 @@ public:
     std::string getSettingDisplay() override { return std::to_string(static_cast<int>(mDelay.mValue)) + "ms"; }
 
 private:
-    struct Held
-    {
-        PlayerAuthInputPacket mPacket;
-        uint64_t mSentTime;
-    };
-
-    void flush();
-
-    std::vector<Held> mHeld;
-    bool mFlushing = false;
+    bool mHolding = false;
+    uint64_t mBurstStart = 0;
 };
