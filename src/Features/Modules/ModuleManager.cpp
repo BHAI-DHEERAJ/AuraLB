@@ -7,13 +7,23 @@
 
 #include "Combat/Aimbot.hpp"
 #include "Combat/AutoArmor.hpp"
+#include "Combat/BowAimbot.hpp"
+#include "Combat/CrystalAura.hpp"
+#include "Combat/InfiniteAura.hpp"
+#include "Combat/Teams.hpp"
 #include "Combat/AutoClicker.hpp"
 #include "Combat/Criticals.hpp"
+#include "Combat/Hitbox.hpp"
 #include "Combat/KillAura.hpp"
 #include "Combat/Reach.hpp"
 #include "Combat/TriggerBot.hpp"
 
 #include "Movement/AirJump.hpp"
+#include "Movement/AirStuck.hpp"
+#include "Movement/AutoSprint.hpp"
+#include "Movement/CubeGlide.hpp"
+#include "Movement/Jetpack.hpp"
+#include "Movement/NoSlowDown.hpp"
 #include "Movement/AirSwim.hpp"
 #include "Movement/AntiVoid.hpp"
 #include "Movement/Blink.hpp"
@@ -36,7 +46,10 @@
 #include "Movement/Step.hpp"
 #include "Movement/Velocity.hpp"
 
+#include "Player/AntiBot.hpp"
 #include "Player/AutoEat.hpp"
+#include "Player/MidClick.hpp"
+#include "Player/StackableItem.hpp"
 #include "Player/AutoGapple.hpp"
 #include "Player/AutoRespawn.hpp"
 #include "Player/AutoSneak.hpp"
@@ -57,6 +70,9 @@
 #include "Visual/NightMode.hpp"
 #include "Visual/NoSwing.hpp"
 #include "Visual/Radar.hpp"
+#include "Visual/Waypoints.hpp"
+#include "Visual/RainbowSky.hpp"
+#include "Visual/Zoom.hpp"
 #include "Visual/RespawnAnchorESP.hpp"
 #include "Visual/StorageESP.hpp"
 #include "Visual/Tracers.hpp"
@@ -67,6 +83,7 @@
 
 #include "World/AutoSplash.hpp"
 #include "World/ChestAura.hpp"
+#include "World/Fucker.hpp"
 #include "World/FastLadder.hpp"
 #include "World/FastPlace.hpp"
 #include "World/InstantPlace.hpp"
@@ -77,7 +94,15 @@
 #include "World/Tower.hpp"
 
 #include "Misc/AntiAFK.hpp"
+#include "Misc/AntiImmobile.hpp"
+#include "Misc/Crasher.hpp"
+#include "Misc/Godmode.hpp"
 #include "Misc/AutoTool.hpp"
+#include "Misc/EditionFaker.hpp"
+#include "Misc/InventoryCleaner.hpp"
+#include "Misc/NoFriends.hpp"
+#include "Misc/NoPaintingCrash.hpp"
+#include "Misc/VanillaPlus.hpp"
 #include "Misc/ChatSuffix.hpp"
 #include "Misc/ClickGuiMod.hpp"
 #include "Misc/Derp.hpp"
@@ -109,6 +134,11 @@ void ModuleManager::init()
 	add(std::make_shared<TriggerBot>());
 	add(std::make_shared<Criticals>());
 	add(std::make_shared<AutoArmor>());
+	add(std::make_shared<Hitbox>());
+	add(std::make_shared<BowAimbot>());
+	add(std::make_shared<CrystalAura>());
+	add(std::make_shared<InfiniteAura>());
+	add(std::make_shared<Teams>());
 
 	// Movement
 	add(std::make_shared<Fly>());
@@ -133,6 +163,11 @@ void ModuleManager::init()
 	add(std::make_shared<Freecam>());
 	add(std::make_shared<EntityFly>());
 	add(std::make_shared<Freelook>());
+	add(std::make_shared<AirStuck>());
+	add(std::make_shared<AutoSprint>());
+	add(std::make_shared<CubeGlide>());
+	add(std::make_shared<Jetpack>());
+	add(std::make_shared<NoSlowDown>());
 
 	// Player
 	add(std::make_shared<AutoEat>());
@@ -146,6 +181,10 @@ void ModuleManager::init()
 	add(std::make_shared<InventoryMove>());
 	add(std::make_shared<FastEat>());
 	add(std::make_shared<NoPacket>());
+	add(std::make_shared<AntiBot>());
+	add(std::make_shared<InventoryCleaner>());
+	add(std::make_shared<MidClick>());
+	add(std::make_shared<StackableItem>());
 
 	// Visual
 	add(std::make_shared<ESP>());
@@ -164,6 +203,9 @@ void ModuleManager::init()
 	add(std::make_shared<TimeChanger>());
 	add(std::make_shared<Compass>());
 	add(std::make_shared<ExtendedBlockReach>());
+	add(std::make_shared<RainbowSky>());
+	add(std::make_shared<Waypoints>());
+	add(std::make_shared<Zoom>());
 
 	// World
 	add(std::make_shared<Scaffold>());
@@ -176,6 +218,7 @@ void ModuleManager::init()
 	add(std::make_shared<ChestAura>());
 	add(std::make_shared<AutoSplash>());
 	add(std::make_shared<FastLadder>());
+	add(std::make_shared<Fucker>());
 
 	// Misc
 	add(std::make_shared<AutoTool>());
@@ -187,6 +230,13 @@ void ModuleManager::init()
 	add(std::make_shared<Derp>());
 	add(std::make_shared<PacketLogger>());
 	add(std::make_shared<ClickGuiMod>());
+	add(std::make_shared<AntiImmobile>());
+	add(std::make_shared<EditionFaker>());
+	add(std::make_shared<NoFriends>());
+	add(std::make_shared<Crasher>());
+	add(std::make_shared<Godmode>());
+	add(std::make_shared<NoPaintingCrash>());
+	add(std::make_shared<VanillaPlus>());
 
 	for (auto& module : mModules)
 	{

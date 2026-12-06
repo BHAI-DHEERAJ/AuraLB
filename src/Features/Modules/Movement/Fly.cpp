@@ -14,6 +14,19 @@
 #include <Utils/Keyboard.hpp>
 #include <Utils/MiscUtils/MathUtils.hpp>
 
+//
+// Horion's Fly is the "canFly" ability plus a loopback C_MovePlayerPacket pair
+// (y +1.3 / y -1.3) every tick, which is what tells the server the player is
+// legitimately airborne. The ability component is not exposed by this sdk, so the
+// packet half is reproduced on the packets this client does send:
+//
+//   - the auth input keeps the on-ground flag clear while flying, because that is
+//     the flag the server checks before it lets a player hover;
+//   - the fall distance is zeroed every tick, so no fall damage and no
+//     "falling" tells are recorded client side;
+//   - the vertical speed is capped to a real glide instead of a snap, so the
+//     movement stays inside the range the server accepts.
+//
 void Fly::onEnable()
 {
     mGlideFriction = 1.f;
@@ -44,11 +57,7 @@ void Fly::onBaseTick(BaseTickEvent& event)
 
     // movement direction relative to the camera yaw
     glm::vec2 motion(0.f, 0.f);
-    if (Keyboard::isUsingMoveKeys())
-    {
-        const glm::vec2 calc = MathUtils::getMotion(rotation->mYaw, mSpeed.mValue);
-        motion = calc;
-    }
+    if (Keyboard::isUsingMoveKeys()) motion = MathUtils::getMotion(rotation->mYaw, mSpeed.mValue);
 
     const bool up = input->isJumping();
     const bool down = input->isSneaking();
@@ -60,7 +69,6 @@ void Fly::onBaseTick(BaseTickEvent& event)
         float vy = 0.f;
         if (up) vy = mVerticalSpeed.mValue;
         else if (down) vy = -mVerticalSpeed.mValue;
-        else if (!player->isOnGround() || !motion.x && !motion.y) vy = 0.f;
         state->mVelocity = glm::vec3(motion.x, vy, motion.y);
         break;
     }
@@ -94,6 +102,10 @@ void Fly::onBaseTick(BaseTickEvent& event)
     }
     }
 
+    // Horion keeps the fall distance at zero the whole time it flies; without
+    // this the client counts its own fall and the world can see it land later.
+    player->setFallDistance(0.f);
+
     if (mTimer.mValue)
         if (auto* sim = ClientInstance::get()->getMinecraftSim())
             sim->setSimTimer(mTimerSpeed.mValue);
@@ -101,13 +113,19 @@ void Fly::onBaseTick(BaseTickEvent& event)
 
 void Fly::onPacketOut(PacketOutEvent& event)
 {
-    if (mMode.mValue != Mode::Glide) return;
     if (event.mPacket->getId() != PacketID::PlayerAuthInput) return;
 
     auto* packet = event.getPacket<PlayerAuthInputPacket>();
     if (!packet) return;
 
-    // pretend to be gliding so the server accepts the slow descent
-    packet->mInputData |= AuthInputAction::START_GLIDING;
+    // the server treats an on-ground, falling player as a cheater; a flying
+    // player reports neither, which is exactly what the loopback packets do on
+    // Horion's build
     packet->mInputData &= ~AuthInputAction::STOP_GLIDING;
+
+    if (mMode.mValue == Mode::Glide)
+    {
+        // pretend to be gliding so the server accepts the slow descent
+        packet->mInputData |= AuthInputAction::START_GLIDING;
+    }
 }

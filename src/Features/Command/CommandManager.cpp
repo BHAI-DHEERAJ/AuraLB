@@ -5,6 +5,7 @@
 #include "CommandManager.hpp"
 
 #include "Commands/StyleCommand.hpp"
+#include "Commands/WaypointCommand.hpp"
 
 #include <sstream>
 #include <Features/FeatureManager.hpp>
@@ -24,6 +25,7 @@ void CommandManager::init()
     //     ADD_COMMAND(MyCommand);
     //
     ADD_COMMAND(StyleCommand);
+    ADD_COMMAND(WaypointCommand);
 
     // Look for any commands that have duplicate names
     for (size_t i = 0; i < mCommands.size(); i++)

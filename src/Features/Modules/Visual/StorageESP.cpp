@@ -4,6 +4,7 @@
 #include <Features/Events/BaseTickEvent.hpp>
 #include <Features/Events/RenderEvent.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <SDK/Minecraft/Actor/Actor.hpp>
 #include <SDK/Minecraft/ClientInstance.hpp>
@@ -15,19 +16,22 @@
 
 namespace
 {
-    ImU32 containerColor(const std::string& name)
+    // Horion colours by container type; the same palette is used here.
+    ImU32 containerColor(StorageESP::Category category, const std::string& name)
     {
-        if (name.find("ender_chest") != std::string::npos) return IM_COL32(160, 90, 255, 255);
-        if (name.find("shulker") != std::string::npos) return IM_COL32(255, 130, 200, 255);
-        if (name.find("barrel") != std::string::npos) return IM_COL32(226, 176, 110, 255);
-        if (name.find("trapped") != std::string::npos) return IM_COL32(255, 106, 122, 255);
-        return IM_COL32(255, 206, 106, 255);
-    }
-
-    bool isContainer(const std::string& name)
-    {
-        return name.find("chest") != std::string::npos || name.find("barrel") != std::string::npos ||
-               name.find("shulker") != std::string::npos;
+        switch (category)
+        {
+        case StorageESP::Category::EnderChest: return IM_COL32(160, 90, 255, 255);
+        case StorageESP::Category::Shulker: return IM_COL32(255, 130, 200, 255);
+        case StorageESP::Category::Furnace: return IM_COL32(180, 180, 190, 255);
+        case StorageESP::Category::Spawner: return IM_COL32(90, 200, 120, 255);
+        case StorageESP::Category::Chest:
+            if (name.find("barrel") != std::string::npos) return IM_COL32(226, 176, 110, 255);
+            if (name.find("trapped") != std::string::npos) return IM_COL32(255, 106, 122, 255);
+            if (name.find("hopper") != std::string::npos) return IM_COL32(120, 120, 130, 255);
+            return IM_COL32(255, 206, 106, 255);
+        default: return IM_COL32(255, 255, 255, 255);
+        }
     }
 }
 
@@ -43,6 +47,39 @@ void StorageESP::onDisable()
     gFeatureManager->mDispatcher->deafen<BaseTickEvent, &StorageESP::onBaseTick>(this);
     gFeatureManager->mDispatcher->deafen<RenderEvent, &StorageESP::onRender>(this);
     mContainers.clear();
+}
+
+bool StorageESP::wants(const std::string& name, Category& out) const
+{
+    if (name.find("ender_chest") != std::string::npos)
+    {
+        out = Category::EnderChest;
+        return mEnderChests.mValue;
+    }
+    if (name.find("shulker") != std::string::npos)
+    {
+        out = Category::Shulker;
+        return mShulkers.mValue;
+    }
+    if (name.find("spawner") != std::string::npos)
+    {
+        out = Category::Spawner;
+        return mSpawners.mValue;
+    }
+    if (name.find("furnace") != std::string::npos || name.find("smoker") != std::string::npos)
+    {
+        out = Category::Furnace;
+        return mFurnaces.mValue;
+    }
+    if (name.find("chest") != std::string::npos || name.find("barrel") != std::string::npos ||
+        name.find("hopper") != std::string::npos || name.find("dropper") != std::string::npos ||
+        name.find("dispenser") != std::string::npos)
+    {
+        out = Category::Chest;
+        return mChests.mValue;
+    }
+    out = Category::Other;
+    return false;
 }
 
 void StorageESP::scan()
@@ -88,9 +125,12 @@ void StorageESP::scan()
                         if (!legacy || legacy->isAir()) continue;
 
                         const std::string& name = legacy->mName;
-                        if (name.empty() || !isContainer(name)) continue;
+                        if (name.empty()) continue;
 
-                        mContainers.push_back({glm::ivec3(worldX, y, worldZ), name});
+                        Category category{};
+                        if (!wants(name, category)) continue;
+
+                        mContainers.push_back({glm::ivec3(worldX, y, worldZ), name, category});
                         if (mContainers.size() > 4096) return;
                     }
                 }
@@ -130,7 +170,17 @@ void StorageESP::onRender(RenderEvent& event)
             visible |= RenderUtils::worldToScreen(corners[i], pts[i]);
         if (!visible) continue;
 
-        const ImU32 col = containerColor(container.mName);
+        ImU32 col = containerColor(container.mCategory, container.mName);
+
+        if (mDistanceFade.mValue)
+        {
+            // Horion fades the box with eye distance so far away containers do
+            // not clutter the screen
+            const glm::vec3 eye = *ClientInstance::get()->getLocalPlayer()->getPos();
+            const float distance = glm::distance(eye, glm::vec3(container.mPos));
+            const float fade = std::clamp(1.f - distance / std::max(32.f, mRadius.mValue), 0.15f, 1.f);
+            col = (col & ~IM_COL32_A_MASK) | (static_cast<ImU32>(fade * 255.f) << IM_COL32_A_SHIFT);
+        }
 
         if (mFill.mValue)
         {
