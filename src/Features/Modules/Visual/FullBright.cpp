@@ -32,5 +32,9 @@ void FullBright::onBaseTick(BaseTickEvent& event)
     if (!options || !options->mGfxGamma) return;
 
     if (mOriginalGamma < 0.f) mOriginalGamma = options->mGfxGamma->mValue;
-    options->mGfxGamma->mValue = mGamma.mValue;
+
+    // Horion writes 10 to the gamma option while the module is on and adds its
+    // intensity on top of it
+    if (mWriteGamma.mValue) options->mGfxGamma->mValue = 10.f;
+    if (mIntensity.mValue != 0.f) options->mGfxGamma->mValue += mIntensity.mValue * 0.1f;
 }

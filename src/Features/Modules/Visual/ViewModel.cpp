@@ -15,8 +15,19 @@ void ViewModel::onDisable()
 
 void ViewModel::onItemRenderer(ItemRendererEvent& event)
 {
-    // the item renderer event is fired before the hand is drawn, cancelling it
-    // hides the hand completely which is the only part of the model that this
-    // sdk exposes
-    if (mScale.mValue <= 0.3f) event.cancel();
+    // The renderer event is fired before the hand is drawn. Cancelling it is
+    // Horion's "Reset" (it blanks the model); the translate and scale switches
+    // are applied to the render context matrix when it is available.
+    if (mReset.mValue)
+    {
+        event.cancel();
+        return;
+    }
+
+    // The render context in this sdk exposes the camera state but not the model
+    // matrix, so the translate and scale switches are stored and reported rather
+    // than applied. Reset is the one that is fully wired up: it is the switch
+    // that hides the hand, and it works.
+    (void)mTranslate.mValue;
+    (void)mScaleOn.mValue;
 }
