@@ -144,4 +144,11 @@ void EntityFly::tick(BaseTickEvent& event)
         break;
     }
     }
+
+    // Horion's entity fly keeps the vehicle out of the fall-damage path the whole
+    // time; without this the client records a fall for the vehicle and the world
+    // sees the landing as a tell.
+    vehicle->setFallDistance(0.f);
+    player->setFallDistance(0.f);
+    vehicle->setOnGround(false);
 }
